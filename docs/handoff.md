@@ -3,6 +3,75 @@
 Updated with what each piece of work taught, not with what was planned. It is
 blunt about gaps on purpose; keep it that way.
 
+## Start here: the Rust rewrite, as it stands (2026-12-22)
+
+Branch `rust-rewrite`. The engine, its tests and the CLI are in Rust, under
+`crates/`; the app in `src/app` still runs on the C++ engine in `src/core`.
+Both trees are complete and independent until the cutover. The sections
+called "The Rust rewrite: …" near the end say what each part taught. What is
+between here and there is about the C++ version.
+
+**Decided, not to be asked again:** a parallel rewrite with one cutover (ADR
+0026), the QML views stay and are bound through cxx-qt (Slint was tried and
+dropped: no IME input in a rich-text editor), Sequoia (0027), no v0.4 data
+and no syncing with C++ devices (0028), tokio (0029), and the engine returns
+typed results that the app puts into words (0030).
+
+| Phase | State |
+|---|---|
+| 0 Spikes | done on Linux; cxx-qt on Android is still untried |
+| 1–5 Storage, MIME, OpenPGP, transports, mail | done |
+| 6 Accounts, device sync, backups | done |
+| 7 CLI | done; all live scripts pass |
+| 8 The app on Rust | **next** |
+| 9 Android | `scripts/android-*.sh` for the Rust engine |
+| 10 Packaging | `release.yml`, cpack, AppImage; drop RNP, Botan, json-c, libssh |
+| 11 Cutover | delete `src/core`, `src/cli`, `src/p2p`, the C++ tests and `build-rnp.sh`; update `CLAUDE.md`, `README`, `DESIGN.md`; release 0.5.0 |
+
+**Work on it:**
+
+```sh
+cargo fmt --all && cargo clippy --workspace --all-targets -- -D warnings
+E3MAIL_REQUIRE_GPG=1 cargo test --workspace     # needs gpg
+cargo build -p e3-cli && (cd server/compose && docker compose up -d --build)
+scripts/e2e.py                                  # and the others, see each one's top
+```
+
+**Phase 8, one step at a time:**
+1. `crates/e3-qt`: a cxx-qt static library in a QML module of its own, built
+   by CMake (see "cxx-qt through CMake" below). It owns the tokio runtime and
+   the `Engine`, and turns events from `Engine::subscribe` into signals
+   through `qt_thread().queue`.
+2. The objects keep the names, properties, signals and invokables of today,
+   so that the QML hardly changes: `MailApp` and `MessageListModel` first,
+   then `Composer`, `SetupController`, `BackupController`, `Notifier`,
+   `UnlockGate`, `Languages`. The headers in `src/app/controllers` and
+   `src/app/models` are the contract.
+3. Text for every typed error and status, and an `impl Words`, through
+   `QCoreApplication::translate`, so that it stays in the `.ts` files. The CLI's
+   `english.rs` shows what there is to say. Dates, times and the order of
+   signature names follow the person's locale here, not in the engine.
+4. What stays C++: the image providers, `NetworkBarrier`, `SourceHighlighter`,
+   `RichText`, `TextFormatter`, `SignatureRange`, `QrScanner`. The second
+   barrier (ADR 0009) must stay in place.
+5. `crates/e3-fixtures` in place of `make_fixtures.cpp`, for the screenshots.
+6. Keep the tests `app_smoke*`, timegrid, formatting, richtext, notifier,
+   qrscan and `translations`. Look at the screenshots, Arabic and `phone-*`
+   included.
+
+**Open besides that:**
+- **The released C++ version can lose a person's secret key** when a mail's
+  `Autocrypt` header carries their own public key ("The Rust rewrite: the
+  mail domain" below). Found by reading, not reproduced, not fixed. Whether
+  to fix it on `main` first was asked and is not answered yet. Its other ways
+  to lose mail are listed in the sections on accounts and on backups.
+- Android's DNS resolver, keyring and iroh's JNI context have to come from
+  the app.
+- `cargo deny` for the licences is planned and not set up.
+- Never tried: a real keyring, real Google, Microsoft or AWS accounts, two
+  real machines, a large mailbox. Sequoia's Rust backend is marked
+  experimental upstream.
+
 ## State (v0.1.0, 2026-10-05)
 
 Phases 0–7 of [DESIGN.md](DESIGN.md) are done: the engine, the desktop app, the

@@ -12,6 +12,7 @@ prerelease.
 
 | Path | What it is |
 |---|---|
+| `crates/` | the Rust engine and CLI that replace `src/core` and `src/cli` (branch `rust-rewrite`; see the handoff) |
 | `src/core/` | `libe3core`, the whole engine (QtCore + QtNetwork only) |
 | `src/app/` | the QML app: `controllers/`, `models/`, `qml/` |
 | `src/cli/` | `e3mail-cli`, the same engine headless |
