@@ -2089,6 +2089,35 @@ to the app) and the preview that skips quotes (with ingest).
 **Not verified:** `rust.yml` has never run, as the branch is not pushed. So
 nothing here has been built on Windows or macOS.
 
+## The Rust rewrite: OpenPGP (2026-12-22)
+
+Phase 3: `crypto/pgp.rs` on Sequoia, and `crypto/autocrypt.rs`. The suite runs
+against GnuPG 2.4.7 here, both ways: encrypted and signed in every
+compression gpg has, detached, cleartext, and with hidden recipients.
+
+- **Hidden recipients need no workaround.** RNP gave up after the first
+  session key packet, so the C++ version reorders them. Sequoia hands over
+  all of them.
+- **A key from a mail header cannot bring a secret.** `import` takes only
+  the public part; `import_secret` is for the database and backups. Merging
+  in Sequoia prefers the newcomer's secret, and fingerprints are public, so
+  one function for both would let a stranger's header replace our own secret
+  key in memory. A test tries it.
+- **The primary key signs.** Sequoia's `general_purpose` key signs with a
+  subkey, which the minimal key in an Autocrypt header has no room for:
+  peers could not have checked our signatures.
+- A message that was changed or cut short is an error, with no text.
+
+**Worth knowing before a release:** Sequoia marks its pure-Rust backend
+experimental and not constant time, and wants both acknowledged by feature
+flags. What our own keys use (Ed25519, X25519, AES) is meant to be constant
+time in those crates; RSA, which only an imported key would use, is not.
+Nobody has audited this ([ADR 0027](adr/0027-openpgp-through-sequoia.md),
+amended).
+
+The gpg tests skip themselves where gpg is missing, unless
+`E3MAIL_REQUIRE_GPG` is set, as on the Linux CI job.
+
 ## Next
 
 1. Release v0.2.2 to internal testers in Play Console (it is a draft

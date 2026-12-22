@@ -11,6 +11,7 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+anyhow = "1"
 argon2 = "0.6"
 base64 = "0.23.1"
 chacha20poly1305 = "0.11"
@@ -24,6 +25,14 @@ jiff = "1.1.1"
 memchr = "2.8.4"
 mime_guess = "2.0.5"
 rusqlite = { version = "0.44", features = ["bundled-sqlcipher-vendored-openssl"] }
+# crypto-rust needs both allow- features: Sequoia calls the backend young, and
+# its RSA and older ciphers are not constant time (ADR 0027).
+sequoia-openpgp = { version = "2.6", default-features = false, features = [
+    "crypto-rust",
+    "allow-experimental-crypto",
+    "allow-variable-time-crypto",
+    "compression",
+] }
 serde_json = "1"
 sha2 = "0.11"
 tempfile = "3"

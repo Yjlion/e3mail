@@ -28,3 +28,16 @@ keys and encrypts with SEIPDv2 (PKESK v6). GnuPG 2.4 cannot read either:
   Delta Chat interop stays a live pass (`scripts/interop-pass.py`).
 - Moving to v6 keys later is its own decision, once the peers we care about
   read them.
+
+## Amendment — 2026-12-22: the backend is marked experimental
+Sequoia puts its `crypto-rust` backend behind `allow-experimental-crypto` and
+`allow-variable-time-crypto`, which we set. The decision above did not
+mention it. The alternatives Sequoia offers (Nettle, OpenSSL, Botan, CNG) are
+C libraries to build for every platform again, which is what this decision
+was to end. We accept it because our own keys use Ed25519, X25519 and AES,
+whose crates aim at constant time; the known variable-time part is RSA, which
+only an imported key would use. Look at this again before a release that
+stops calling itself a prerelease.
+
+The primary key signs, not a subkey as Sequoia's defaults have it: the
+minimal key Autocrypt sends carries no signing subkey.
