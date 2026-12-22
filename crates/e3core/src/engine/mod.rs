@@ -3,6 +3,7 @@
 
 mod account;
 pub mod at_rest;
+pub mod autoconfig;
 mod events;
 mod secrets;
 mod settings;

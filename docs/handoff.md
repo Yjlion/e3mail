@@ -2229,8 +2229,8 @@ and pairing are not there yet.
 ## The Rust rewrite: accounts and the mail worker (2026-12-22)
 
 The second part of phase 6: `crates/e3core/src/engine`. Keys at rest,
-secrets, settings, one tokio task per account, and the list of accounts.
-Finding the settings, Iroh, pairing and backups are not there yet.
+secrets, settings and finding them, one tokio task per account, and the list
+of accounts. Iroh, pairing and backups are not there yet.
 
 Reading the C++ for this turned up several ways to lose mail or access to
 it. All were found by reading and none was reproduced; the C++ is unchanged.
@@ -2260,6 +2260,13 @@ In Rust each has a test:
   the last one given then guards them all.
 - Stopping drops the network code where it stands and waits only for the disk.
   Every disk job holds the mailbox, so "none holds it" is when it is over.
+
+- Settings from an Exchange host that only the `_autodiscover` SRV record
+  names are now to be reviewed, like others that DNS alone vouches for.
+
+The lookup of settings was tried once against Gmail, Fastmail, Posteo and
+python.org, over the real network and DNS. It finds no DNS records on Android
+yet, where the resolver has to come from the app (phase 9).
 
 Not tried: a real keyring. The tests use one in memory, and this machine has
 no Secret Service.

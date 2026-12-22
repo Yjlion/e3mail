@@ -15,8 +15,7 @@ use tokio::sync::Mutex;
 use tokio::time::timeout;
 use url::Url;
 
-use super::tls::Tls;
-use super::{Error, Result, Trust};
+use super::{Error, Result};
 use crate::crypto::seal;
 use crate::util::now_ms;
 
@@ -153,17 +152,6 @@ pub struct Tokens {
     pub email: Option<String>,
 }
 
-fn http() -> Result<reqwest::Client> {
-    let tls =
-        Tls::new(&Trust::System).map_err(|e| Error::Io { host: String::new(), source: std::io::Error::other(e) })?;
-    Ok(reqwest::Client::builder()
-        .tls_backend_preconfigured((*tls.config).clone())
-        // The form carries secrets: it goes to the provider and nowhere else.
-        .redirect(reqwest::redirect::Policy::none())
-        .timeout(Duration::from_secs(30))
-        .build()?)
-}
-
 /// Asks the provider's token endpoint. A refusal of the grant is an `Auth`
 /// error holding the provider's reason, such as "invalid_grant".
 async fn request_tokens(provider: &Provider, grant: &[(&str, &str)]) -> Result<Tokens> {
@@ -173,7 +161,10 @@ async fn request_tokens(provider: &Provider, grant: &[(&str, &str)]) -> Result<T
         .append_pair("client_id", &provider.client_id)
         .extend_pairs(secret)
         .finish();
-    let response = http()?
+    let response = super::https(Duration::from_secs(30))?
+        // The form carries secrets: it goes to the provider and nowhere else.
+        .redirect(reqwest::redirect::Policy::none())
+        .build()?
         .post(&provider.token_url)
         .header("Content-Type", "application/x-www-form-urlencoded")
         .body(form)
@@ -413,7 +404,16 @@ mod tests {
     /// Returns the page's status.
     async fn browser_returns(sign_in_url: &str, parameters: &[(&str, &str)]) -> u16 {
         let url = Url::parse_with_params(&query(sign_in_url)["redirect_uri"], parameters).unwrap();
-        http().unwrap().get(url).send().await.unwrap().status().as_u16()
+        super::super::https(Duration::from_secs(30))
+            .unwrap()
+            .build()
+            .unwrap()
+            .get(url)
+            .send()
+            .await
+            .unwrap()
+            .status()
+            .as_u16()
     }
 
     #[tokio::test]

@@ -19,6 +19,13 @@ pub use tls::CertInfo;
 /// Mail larger than this is refused; no server takes any near it.
 const MAX_MESSAGE: usize = 512 * 1024 * 1024;
 
+/// For HTTP: the same certificates are believed as for mail servers.
+pub(crate) fn https(timeout: std::time::Duration) -> Result<reqwest::ClientBuilder> {
+    let tls = tls::Tls::new(&Trust::System)
+        .map_err(|e| Error::Io { host: String::new(), source: std::io::Error::other(e) })?;
+    Ok(reqwest::Client::builder().tls_backend_preconfigured((*tls.config).clone()).timeout(timeout))
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, strum::Display)]
 pub enum Protocol {
     #[strum(to_string = "SMTP")]
