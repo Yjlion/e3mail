@@ -21,6 +21,7 @@ use crate::mime::{HeaderList, Part, parse};
 use crate::payload;
 use crate::store::config;
 use crate::store::oplog::kind;
+use crate::sync::{self, by_mail};
 use crate::util::now_ms;
 use crate::util::time::DAY_MS;
 
@@ -35,6 +36,8 @@ pub struct Outcome {
     pub trashed: bool,
     /// Machine mail, never shown or announced.
     pub hidden: bool,
+    /// Read already, on another device.
+    pub read: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -350,9 +353,11 @@ pub(super) fn take(m: &mut Mailbox, raw: &[u8], arrival: Arrival) -> Result<Outc
     }
 
     // Machine mail is recorded, so that it is fetched once, but never shown.
-    let device_sync = headers.has("X-E3-Sync");
     let handshake = securejoin::is_handshake(&headers);
     let report = decrypt_error.is_none() && receipts::is_report(content);
+    let from = parse_address_list(headers.raw("From")).into_iter().next().unwrap_or_default();
+    let from_self = contacts::is_self(&m.db, &from.addr)?;
+    let device_sync = headers.has(by_mail::HEADER) && from_self;
     let hidden = device_sync || handshake || report;
 
     let mut body = if decrypt_error.is_none() { Content::extract(content) } else { Content::default() };
@@ -365,8 +370,9 @@ pub(super) fn take(m: &mut Mailbox, raw: &[u8], arrival: Arrival) -> Result<Outc
         encrypted = i.encrypted;
         signers.clone_from(&i.signers);
     }
+    // Changes from another device are taken, not kept as text.
+    let parcel = if device_sync { std::mem::take(&mut body.text) } else { String::new() };
 
-    let from = parse_address_list(headers.raw("From")).into_iter().next().unwrap_or_default();
     let to = parse_address_list(headers.raw("To"));
     let cc = parse_address_list(headers.raw("Cc"));
     let reply_to = parse_address_list(headers.raw("Reply-To")).into_iter().next().unwrap_or_default();
@@ -374,7 +380,6 @@ pub(super) fn take(m: &mut Mailbox, raw: &[u8], arrival: Arrival) -> Result<Outc
     let references = parse_message_ids(headers.raw("References"));
     let date = parse_date(headers.raw("Date")).filter(|d| *d <= now + DAY_MS).unwrap_or(now);
     let received = arrival == Arrival::Received;
-    let from_self = contacts::is_self(&m.db, &from.addr)?;
     let receipt_to = if received { receipts::requested_by(&headers) } else { String::new() };
     // In seconds, up to a year; anything else is ignored.
     let ephemeral = headers.text("Ephemeral-Timer").parse::<i64>().ok();
@@ -452,10 +457,18 @@ pub(super) fn take(m: &mut Mailbox, raw: &[u8], arrival: Arrival) -> Result<Outc
         if report && !from_self {
             receipts::receive(w, content, &from.addr, date)?;
         }
+        if received && device_sync && encrypted {
+            w.attempt("changes from another device", |w| by_mail::receive(w, &parcel, &signers))?;
+        }
 
         let cal_text = ical::accept(&body.calendar, &body.calendar_method);
         let cal = ical::parse(cal_text.as_bytes(), &body.calendar_method).filter(|_| !cal_text.is_empty());
-        let (blob, raw_expires) = compose::keep_raw(w, raw, now)?;
+        let (blob, raw_expires) = if decrypt_error.is_some() {
+            // All there is of it, should its key turn up.
+            (Some(w.blobs.put(raw)?), None)
+        } else {
+            compose::keep_raw(w, raw, now)?
+        };
         w.prepare_cached(
             "INSERT INTO messages(message_id, direction, state, subject, from_addr, from_name, reply_to, date,
              received_at, in_reply_to, body_text, body_html, preview, importance, encrypted, decrypt_error, signed_fpr,
@@ -542,6 +555,11 @@ pub(super) fn take(m: &mut Mailbox, raw: &[u8], arrival: Arrival) -> Result<Outc
                 p.insert("imported".into(), true.into());
             }
             w.record(kind::MESSAGE_ADDED, &p)?;
+            // What was already done with it on another device.
+            sync::replay_for(w, &message_id)?;
+            out.held = w.has("SELECT 1 FROM held WHERE msg_id=?1", [id])?;
+            out.trashed = w.has("SELECT 1 FROM trashed WHERE msg_id=?1", [id])?;
+            out.read = !w.has("SELECT 1 FROM messages WHERE id=?1 AND unread=1", [id])?;
         }
         tracing::info!(id, encrypted, held = out.held, trashed = out.trashed, hidden, "stored a message");
         Ok(out)

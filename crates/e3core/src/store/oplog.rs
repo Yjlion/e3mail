@@ -4,6 +4,7 @@
 //! never by local row id, which differs between devices.
 
 use rusqlite::Connection;
+use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 use super::{Config, Result, Tx, config};
@@ -12,7 +13,7 @@ use crate::util::hlc::Hlc;
 pub type Payload = Map<String, Value>;
 
 /// One entry of the op-log, as stored and as sent to other devices.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Op {
     pub device: String,
     pub seq: i64,
@@ -116,6 +117,7 @@ pub fn merge_key(kind: &str, payload: &Payload) -> Option<String> {
             format!("labeldef:{}", s("name").to_lowercase())
         }
         kind::BLOCK | kind::UNBLOCK => format!("block:{}", s("pattern")),
+        kind::ACCEPT => format!("caccept:{}", s("addr")),
         kind::CONTACT_EDIT => format!("cname:{}", s("addr")),
         kind::CONTACT_POLICY => format!("cpolicy:{}", s("addr")),
         kind::CONTACT_VERIFY => format!("cverify:{}", s("addr")),

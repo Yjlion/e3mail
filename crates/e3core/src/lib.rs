@@ -7,4 +7,5 @@ pub mod mail;
 pub mod mime;
 pub mod net;
 pub mod store;
+pub mod sync;
 pub mod util;

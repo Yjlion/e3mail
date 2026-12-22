@@ -13,7 +13,7 @@ pub mod ical;
 pub mod import;
 pub mod ingest;
 pub mod keyring;
-mod mailbox;
+pub(crate) mod mailbox;
 pub mod organize;
 pub mod policy;
 pub mod preferences;
@@ -23,7 +23,7 @@ pub mod securejoin;
 pub mod signatures;
 pub mod structured;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 mod threading;
 pub mod types;
 pub mod vcard;

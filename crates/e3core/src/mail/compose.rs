@@ -176,7 +176,7 @@ fn mail_date() -> i64 {
 }
 
 /// A mail of e3mail's own to `to`, from this account and with its key.
-pub(super) fn machine_mail(w: &mut Write<'_>, to: &str, subject: &str, text: &str) -> Result<OutgoingMail> {
+pub(crate) fn machine_mail(w: &mut Write<'_>, to: &str, subject: &str, text: &str) -> Result<OutgoingMail> {
     let autocrypt = keyring::own_autocrypt(w)?;
     let me = w.config().get(config::ADDR)?;
     Ok(OutgoingMail {
@@ -193,7 +193,7 @@ pub(super) fn machine_mail(w: &mut Write<'_>, to: &str, subject: &str, text: &st
 
 /// `entity` encrypted to `recipients` and ourselves, and signed, as a whole
 /// message whose outside does not show the subject.
-pub(super) fn seal(w: &mut Write<'_>, mail: &OutgoingMail, entity: &str, recipients: &[String]) -> Result<Vec<u8>> {
+pub(crate) fn seal(w: &mut Write<'_>, mail: &OutgoingMail, entity: &str, recipients: &[String]) -> Result<Vec<u8>> {
     let me = keyring::ensure_self(w)?;
     let mut keys: Vec<&str> = recipients.iter().map(String::as_str).filter(|f| *f != me).collect();
     keys.push(&me);
@@ -334,7 +334,7 @@ fn put_in_outbox(w: &Write<'_>, id: i64, raw: &[u8], from: &str, rcpts: &[String
 
 /// Mail e3mail sends by itself (a SecureJoin step, a read receipt): a hidden
 /// message, never listed, threaded or synced.
-pub(super) fn queue_machine_mail(w: &Write<'_>, mail: &OutgoingMail, raw: &[u8], encrypted: bool) -> Result<i64> {
+pub(crate) fn queue_machine_mail(w: &Write<'_>, mail: &OutgoingMail, raw: &[u8], encrypted: bool) -> Result<i64> {
     let signed = if encrypted { Some(keyring::self_fingerprint(w)?) } else { None };
     w.prepare_cached(
         "INSERT INTO messages(message_id, direction, state, subject, from_addr, date, received_at, encrypted,

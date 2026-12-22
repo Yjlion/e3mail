@@ -102,6 +102,10 @@ pub fn purge(w: &Write<'_>, id: i64) -> Result<()> {
     }
     w.record(kind::PURGE, &payload! {"mid": mid})?;
     w.run("INSERT OR IGNORE INTO tombstones(message_id, purged_at) VALUES(?1, ?2)", (mid, now_ms()))?;
+    destroy(w, id)
+}
+
+pub(crate) fn destroy(w: &Write<'_>, id: i64) -> Result<()> {
     w.run("DELETE FROM msg_fts WHERE rowid=?1", [id])?;
     w.run("DELETE FROM messages WHERE id=?1", [id])?;
     Ok(())
@@ -129,7 +133,7 @@ pub fn accept(w: &Write<'_>, addr: &str) -> Result<usize> {
     release_held(w, addr)
 }
 
-pub(super) fn release_held(w: &Write<'_>, addr: &str) -> Result<usize> {
+pub(crate) fn release_held(w: &Write<'_>, addr: &str) -> Result<usize> {
     Ok(w.run(
         "DELETE FROM held WHERE msg_id IN (SELECT id FROM messages WHERE lower(from_addr)=?1)",
         [normalize_addr(addr)],

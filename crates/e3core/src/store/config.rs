@@ -97,6 +97,11 @@ pub const P2PRELAY_ONLY: &str = "p2p_relay_only";
 // The name of the device that refused this one as no longer paired, until
 // the person has seen it.
 pub const P2PREMOVED_BY: &str = "p2p_removed_by";
+// Device sync by mail: how many of its ops this device has mailed, whether
+// the rest of a full batch is due, and whether its last mail was full.
+pub const P2PMAILED: &str = "p2p_mailed_seq";
+pub const P2PMAIL_OWED: &str = "p2p_mail_owed";
+pub const P2PMAIL_FULL: &str = "p2p_mail_full";
 /// what other devices call this one
 pub const DEVICE_NAME: &str = "device_name";
 
@@ -109,6 +114,9 @@ pub const DEVICE_ONLY: &[&str] = &[
     P2PLOOPBACK,
     P2PRELAY_ONLY,
     P2PREMOVED_BY,
+    P2PMAILED,
+    P2PMAIL_OWED,
+    P2PMAIL_FULL,
     DEVICE_NAME,
     IN_PASSWORD,
     SMTP_PASSWORD,

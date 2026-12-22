@@ -87,6 +87,12 @@ pub fn message(m: &mut Mailbox, raw: &[u8]) -> Result<Option<ingest::Outcome>> {
     Ok(Some(out))
 }
 
+/// Takes in a message another device imported. That it is archived comes as an
+/// op of its own.
+pub(crate) fn from_device(m: &mut Mailbox, raw: &[u8]) -> Result<ingest::Outcome> {
+    ingest::take(m, raw, Arrival::Imported)
+}
+
 /// Takes in every message of a file. What came before an error stays.
 pub fn file(m: &mut Mailbox, input: impl BufRead) -> Result<Imported, ImportError> {
     let mut r = Imported::default();

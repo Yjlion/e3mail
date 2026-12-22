@@ -2197,6 +2197,35 @@ arrives late, server retention, and the cases of `tst_engine` that need a
 server. **Left for the app:** signature names sorted by the language's rules
 (the core sorts by lower case), and the wording of dates and repeat rules.
 
+## The Rust rewrite: device sync (2026-12-22)
+
+The first part of phase 6: `crates/e3core/src/sync`. Replaying ops, the
+session between two connected devices, and sync through the mailbox. Iroh
+and pairing are not there yet.
+
+- **The session does no I/O.** Events go in, and what to send comes out, so
+  the tests carry messages between two mailboxes by hand and can lose them.
+- **Each mechanism was broken once on purpose** (18 of them), as the plan
+  asks. Four went unnoticed at first: changes and removals of one contact or
+  event arriving out of order, and a setting that is not shared. They have
+  tests now.
+
+**Behaves differently from the C++ version, on purpose:**
+- What was asked of a device that then went away is asked for again. C++
+  asked once, so such a message arrived only if the server still had it.
+- An op counts as delivered when the other device says so, not when it was
+  sent. C++ could leave out of its sync mail what had been lost on the way.
+- A newly paired device mails its own changes from the first one. In C++ it
+  inherits the other device's count of what was mailed, and keeps quiet until
+  it has made as many changes itself (by reading; not reproduced).
+- Pairing an endpoint again under a new device id replaces the old entry. The
+  unique index would have failed the whole batch, for good.
+- Mail read or thrown away on another device is not announced as new here.
+- `X-E3-Sync` hides a message only if it is from our own address, and the
+  changes in it are not kept as message text.
+- A message that cannot be decrypted keeps its original, whatever the
+  setting says: the server's copy is deleted, so it would be lost.
+
 ## Next
 
 1. Release v0.2.2 to internal testers in Play Console (it is a draft
