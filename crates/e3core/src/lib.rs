@@ -4,5 +4,6 @@
 
 pub mod crypto;
 pub mod mime;
+pub mod net;
 pub mod store;
 pub mod util;

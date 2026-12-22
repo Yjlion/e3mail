@@ -24,7 +24,10 @@ html5ever = "0.40.1"
 jiff = "1.1.1"
 memchr = "2.8.4"
 mime_guess = "2.0.5"
+reqwest = { version = "0.13.5", default-features = false, features = ["http2", "rustls-no-provider"] }
 rusqlite = { version = "0.44", features = ["bundled-sqlcipher-vendored-openssl"] }
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "prefer-post-quantum", "std", "tls12"] }
+rustls-platform-verifier = "0.7.1"
 # crypto-rust needs both allow- features: Sequoia calls the backend young, and
 # its RSA and older ciphers are not constant time (ADR 0027).
 sequoia-openpgp = { version = "2.6", default-features = false, features = [
@@ -35,12 +38,18 @@ sequoia-openpgp = { version = "2.6", default-features = false, features = [
 ] }
 serde_json = "1"
 sha2 = "0.11"
+strum = { version = "0.27", features = ["derive"] }
 tempfile = "3"
 thiserror = "2"
+tokio = { version = "1.53", features = ["io-util", "macros", "net", "rt", "sync", "time"] }
+tokio-rustls = { version = "0.26.6", default-features = false, features = ["aws_lc_rs", "tls12"] }
 tracing = "0.1"
 url = "2.5.9"
 uuid = { version = "1", features = ["v4"] }
+x509-parser = "0.18.1"
 zeroize = "1"
 
 [dev-dependencies]
+e3-testsupport = { path = "../e3-testsupport" }
+rcgen = "0.14.12"
 scraper = { version = "0.29.0", default-features = false }

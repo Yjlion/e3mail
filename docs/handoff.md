@@ -2118,6 +2118,40 @@ amended).
 The gpg tests skip themselves where gpg is missing, unless
 `E3MAIL_REQUIRE_GPG` is set, as on the Linux CI job.
 
+## The Rust rewrite: transports (2026-12-22)
+
+Phase 4: `net` (SMTP, IMAP, POP3, SASL, TLS with pinning, OAuth), and
+`crates/e3-testsupport` with the fake mail and OAuth servers. FakeCloud is
+left for the backups, its only user. `tst_net` and `tst_oauth` are ported.
+
+- **Giving up is dropping the future.** The `abort` callbacks and quarter
+  second ticks of trap 38 are gone; an IDLE takes a future to stop it.
+- **The timeout is for silence, not for the whole wait.** The C++ version
+  gave a large message two minutes in all, however steadily it came. A
+  server gets ten minutes to accept a message after DATA: giving up sooner
+  sends it twice.
+- **rustls deprecates its `ring` provider** for having no post-quantum key
+  exchange, so TLS uses `aws-lc-rs`, which is a C library to build. Not tried
+  on Windows, macOS or Android yet.
+- **OAuth's browser part is ours**, about a hundred lines, in place of
+  QtNetworkAuth. A request with a wrong state no longer ends the sign-in: it
+  is told no, and the browser's own answer still counts. Any page could have
+  ended it before.
+
+**Behaves differently from the C++ version, on purpose:**
+- A server that says it is busy (`[UNAVAILABLE]`, `[IN-USE]` and the like) at
+  sign-in is no longer taken for a wrong password.
+- IMAP that greets with PREAUTH when STARTTLS was asked for is refused:
+  someone on the path could say so to keep the connection in cleartext.
+- POP3 asks for capabilities under TLS, not before it.
+- EHLO never names this device; the C++ version sent the host name if it had
+  a dot.
+- Line breaks in addresses, names and passwords are refused, not sent.
+- A short message that a server sends as a quoted string is read, where it
+  counted as deleted.
+
+**Not verified:** a real server. `scripts/e2e.py` needs the CLI (phase 7).
+
 ## Next
 
 1. Release v0.2.2 to internal testers in Play Console (it is a draft
