@@ -14,8 +14,8 @@ use tokio_rustls::TlsConnector;
 use super::tls::Tls;
 use super::{Error, MAX_MESSAGE, Result, Security, Server, Trust};
 
-trait Stream: AsyncRead + AsyncWrite + Send + Unpin {}
-impl<T: AsyncRead + AsyncWrite + Send + Unpin> Stream for T {}
+trait Stream: AsyncRead + AsyncWrite + Send + Sync + Unpin {}
+impl<T: AsyncRead + AsyncWrite + Send + Sync + Unpin> Stream for T {}
 
 enum Transport {
     Plain(TcpStream),

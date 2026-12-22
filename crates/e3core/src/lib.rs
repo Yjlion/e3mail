@@ -3,6 +3,7 @@
 //! errors are typed, and the app puts them into words (ADR 0030).
 
 pub mod crypto;
+pub mod engine;
 pub mod mail;
 pub mod mime;
 pub mod net;

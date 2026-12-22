@@ -168,7 +168,11 @@ impl SmtpClient {
             self.command("RSET").await?;
             return Err(Error::AllRecipientsRefused);
         }
-        self.command("DATA").await?.expect(&[354], "DATA")?;
+        if let Err(e) = self.command("DATA").await?.expect(&[354], "DATA") {
+            // For the message after this one.
+            self.command("RSET").await?;
+            return Err(e);
+        }
         self.socket.write(&prepare_data(message)).await?;
         self.socket.wait_for_line_within(ACCEPT_TIMEOUT).await?;
         self.reply().await?.expect(&[250], "message")?;

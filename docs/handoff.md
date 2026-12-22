@@ -2226,6 +2226,44 @@ and pairing are not there yet.
 - A message that cannot be decrypted keeps its original, whatever the
   setting says: the server's copy is deleted, so it would be lost.
 
+## The Rust rewrite: accounts and the mail worker (2026-12-22)
+
+The second part of phase 6: `crates/e3core/src/engine`. Keys at rest,
+secrets, settings, one tokio task per account, and the list of accounts.
+Finding the settings, Iroh, pairing and backups are not there yet.
+
+Reading the C++ for this turned up several ways to lose mail or access to
+it. All were found by reading and none was reproduced; the C++ is unchanged.
+In Rust each has a test:
+
+- Keyring entries were named after the account's number, so two data
+  directories on one machine shared them, and the second overwrote the first
+  one's database key. Names are random now, or start with the device id.
+- An account that did not open once (a locked keyring) was missing from
+  `accounts.json` at the next save. It now stays on the list, as closed.
+- A missing or damaged `key.json` beside a `mail.db` was replaced by a new
+  key. It is an error now, and nothing is written.
+- A first download by POP3 that broke off counted as done, so with "delete
+  from server" the next one took old mail for new, and deleted it there.
+- A night offline used up the ten attempts of a queued message. Now only
+  what happens to that message once connected counts.
+- Pointing an account at another server kept the old one's UIDs and UIDLs, so
+  mail with the same number there was skipped. The bookkeeping starts anew.
+
+**Also different, on purpose:**
+- Mail comes in even if the outgoing server is out of reach or refuses the
+  password. C++ gave up the whole round.
+- What was deleted here for good is still deleted from the server when
+  retention says so.
+- Changing the passphrase halfway (a crash between two accounts) leaves
+  accounts with different ones. Unlocking takes them one after the other, and
+  the last one given then guards them all.
+- Stopping drops the network code where it stands and waits only for the disk.
+  Every disk job holds the mailbox, so "none holds it" is when it is over.
+
+Not tried: a real keyring. The tests use one in memory, and this machine has
+no Secret Service.
+
 ## Next
 
 1. Release v0.2.2 to internal testers in Play Console (it is a draft
