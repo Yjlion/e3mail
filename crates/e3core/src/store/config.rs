@@ -9,8 +9,6 @@ use super::Result;
 // Identity
 pub const ADDR: &str = "addr";
 pub const DISPLAY_NAME: &str = "display_name";
-/// before signatures were named; see Signatures
-pub const SIGNATURE: &str = "signature";
 /// + id: {"name", "html", "text"}, empty when removed
 pub const SIGNATURE_PREFIX: &str = "signature:";
 /// an id, or empty for none

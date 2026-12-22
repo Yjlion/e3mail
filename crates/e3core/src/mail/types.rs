@@ -154,6 +154,8 @@ pub struct Summary {
     /// -1 low, 0 normal, 1 high.
     pub importance: i32,
     pub has_attachments: bool,
+    /// Encrypted, and it could not be read on this device: there is no text.
+    pub undecryptable: bool,
     /// Not the system ones.
     pub labels: Vec<Label>,
 }
@@ -191,6 +193,8 @@ pub struct Detail {
     pub cc: Vec<Address>,
     pub bcc: Vec<Address>,
     pub reply_to: String,
+    /// Why it could not be decrypted, for a person who can read such things.
+    pub decrypt_error: Option<String>,
     pub body_text: String,
     /// Sanitized, or empty for text/plain mail.
     pub body_html: String,
@@ -218,6 +222,14 @@ pub struct Detail {
     pub calendar: String,
     pub cal_uid: String,
     pub cal_method: String,
+}
+
+impl Detail {
+    /// Arrived, and neither waiting in Unverified nor thrown away: only then
+    /// may what it carries be acted on.
+    pub fn is_settled(&self) -> bool {
+        self.direction == Direction::Incoming && self.held_at.is_none() && self.trashed.is_none()
+    }
 }
 
 impl std::ops::Deref for Detail {

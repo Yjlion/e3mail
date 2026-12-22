@@ -8,7 +8,7 @@
 use jiff::civil::{Date, DateTime};
 use serde_json::{Map, Value};
 
-use super::{ical, zones};
+use super::{Detail, contacts, ical, zones};
 use crate::util::text::one_line;
 use crate::util::time::{DAY_MS, civil_in, midnight_utc, ms_in};
 
@@ -133,6 +133,12 @@ pub fn parse(json: &str) -> Vec<Item> {
         _ => return Vec::new(),
     };
     nodes.iter().filter_map(|n| item(n.into())).take(MAX_ITEMS).collect()
+}
+
+/// May the person act on these: open their link, take them into the calendar?
+/// Only when the message is signed by its sender, and they are trusted.
+pub fn actionable(conn: &rusqlite::Connection, m: &Detail) -> super::Result<bool> {
+    Ok(m.is_settled() && m.signed_by_sender && contacts::is_trusted(conn, &m.from.addr)?)
 }
 
 impl Item {

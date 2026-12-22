@@ -2152,6 +2152,51 @@ left for the backups, its only user. `tst_net` and `tst_oauth` are ported.
 
 **Not verified:** a real server. `scripts/e2e.py` needs the CLI (phase 7).
 
+## The Rust rewrite: the mail domain (2026-12-22)
+
+Phase 5: `crates/e3core/src/mail`. Two halves, committed apart: what only
+reads and writes formats (iCal, vCard, cards, layout), then everything that
+changes the mailbox. The tests run whole mailboxes that write to each other
+through a post office in memory (`mail/tests`), without a network.
+
+- **One change is one transaction.** Writers take a `Write`, which only
+  `Mailbox::write` hands out; an error rolls all of it back. A step that may
+  fail alone (a receipt, a SecureJoin answer) runs in a savepoint.
+- **The core has no sentences** (ADR 0030). What goes into a mail, such as
+  "Alice invites you", comes from the app through the `Words` trait.
+- **The safeguards were broken on purpose**, one at a time, to see a test
+  fail. That found one gap: nothing sent an encrypted but unsigned SecureJoin
+  step. It does now.
+
+**A bug in the released C++ version, found by reading it, not reproduced:**
+`Keyring::store` writes the public half of a key from a mail header over the
+stored row, also when that row is our own secret key. So anyone who sends us
+our own public key in their `Autocrypt` header makes our secret key vanish
+from the database: mail stays readable until the next start, and not after.
+Our public key is in every mail we send. The Rust version keeps the secret,
+and a test restarts to see it. **Not fixed in C++.**
+
+**Behaves differently from the C++ version, on purpose:**
+- Reminders set more than two days ahead fire. In C++ they never did.
+- On encrypted mail, SecureJoin headers count only from inside the
+  encryption, and gossiped keys only for people in To and Cc.
+- A message that cannot be decrypted has an empty body and the reason beside
+  it, not a sentence in the body.
+- If the account's own key is recorded but unreadable, that is an error, not
+  a reason to make a new key.
+- Saving an event and queuing its invitations happen together. Our own alarm
+  is not sent to the guests, and theirs does not replace ours.
+- Search ignores words without a letter or digit; `%` and `_` typed into the
+  address book mean themselves.
+- `.eml` and mbox files can be imported, which is new. Old mail comes in read
+  and out of the Inbox, and makes nobody known.
+
+**Left for phase 6:** device sync through the mailbox (such mail is stored
+hidden and not applied), replaying other devices' operations when a message
+arrives late, server retention, and the cases of `tst_engine` that need a
+server. **Left for the app:** signature names sorted by the language's rules
+(the core sorts by lower case), and the wording of dates and repeat rules.
+
 ## Next
 
 1. Release v0.2.2 to internal testers in Play Console (it is a draft

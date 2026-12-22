@@ -26,6 +26,7 @@ CREATE TABLE messages (
     preview         TEXT NOT NULL DEFAULT '',
     importance      INTEGER NOT NULL DEFAULT 0,-- -1 low, 0 normal, 1 high
     encrypted       INTEGER NOT NULL DEFAULT 0,
+    decrypt_error   TEXT,                      -- set when it could not be decrypted here
     signed_fpr      TEXT,                      -- fingerprint of a valid signature
     verified        INTEGER NOT NULL DEFAULT 0,-- signer was a verified contact at receive
     has_attachments INTEGER NOT NULL DEFAULT 0,
@@ -266,8 +267,7 @@ CREATE TABLE sj_joins (
     fpr          TEXT NOT NULL,
     invitenumber TEXT NOT NULL,
     authcode     TEXT NOT NULL,
-    state        INTEGER NOT NULL,         -- 1 requested, 2 token sent, 3 confirmed, -1 failed
-    error        TEXT NOT NULL DEFAULT '',
+    state        INTEGER NOT NULL,         -- 1 requested, 2 token sent, 3 confirmed, -1 timed out
     started_at   INTEGER NOT NULL
 );
 

@@ -300,6 +300,21 @@ impl HeaderList {
     pub fn has(&self, name: &str) -> bool {
         self.all(name).next().is_some()
     }
+
+    pub fn remove(&mut self, name: &str) {
+        self.fields.retain(|(n, _)| !n.eq_ignore_ascii_case(name));
+    }
+
+    /// Takes every `name` from `other` in place of ours, if it has any.
+    /// Returns whether it does.
+    pub fn take_from(&mut self, other: &HeaderList, name: &str) -> bool {
+        let found = other.has(name);
+        if found {
+            self.remove(name);
+            self.fields.extend(other.all(name).map(|v| (name.to_owned(), v.to_vec())));
+        }
+        found
+    }
 }
 
 #[cfg(test)]
