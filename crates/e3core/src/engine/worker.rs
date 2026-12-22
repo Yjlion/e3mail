@@ -4,14 +4,15 @@
 //! runs on the blocking pool and always finishes.
 
 use std::collections::HashMap;
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::Arc;
 use std::time::Duration;
 
 use tokio::runtime::Handle;
 use tokio::sync::{Notify, watch};
-use tokio::task::{JoinHandle, spawn_blocking};
+use tokio::task::JoinHandle;
 use tokio::time::{Instant, sleep};
 
+use super::disk::Disk;
 use super::events::{Event, Events, Status};
 use super::settings::{Incoming, Link, Side};
 use crate::mail::mailbox::Query;
@@ -53,24 +54,6 @@ fn incoming(e: net::Error) -> Error {
 
 fn smtp(e: net::Error) -> Error {
     Error::Net(Side::Smtp, e)
-}
-
-/// The mailbox, for async code.
-#[derive(Clone)]
-struct Disk(Arc<Mutex<Mailbox>>);
-
-impl Disk {
-    async fn run<T: Send + 'static>(
-        &self,
-        f: impl FnOnce(&mut Mailbox) -> mail::Result<T> + Send + 'static,
-    ) -> Result<T> {
-        let mailbox = self.0.clone();
-        let done = spawn_blocking(move || f(&mut mailbox.lock().unwrap_or_else(PoisonError::into_inner)));
-        match done.await {
-            Ok(out) => Ok(out?),
-            Err(e) => std::panic::resume_unwind(e.into_panic()),
-        }
-    }
 }
 
 /// One account's exchange with its servers.
@@ -128,9 +111,8 @@ fn status(e: &Arc<Error>) -> Status {
 
 impl Pass {
     pub fn new(mailbox: Mailbox, link: Link, events: Events) -> Self {
-        let disk = Disk(Arc::new(Mutex::new(mailbox)));
         Self {
-            disk,
+            disk: Disk::new(mailbox),
             link,
             events,
             imap: None,
@@ -269,7 +251,7 @@ impl Pass {
             }
             Ok(())
         };
-        self.disk.run(job).await
+        Ok(self.disk.run(job).await?)
     }
 
     /// New mail, then one page of what was there before, newest first, then
@@ -387,7 +369,7 @@ impl Pass {
             pop.remove(numbers[key]).await.map_err(incoming)?;
         }
         pop.quit().await.map_err(incoming)?;
-        self.disk.run(move |m| mark_deleted(m, &due)).await
+        Ok(self.disk.run(move |m| mark_deleted(m, &due)).await?)
     }
 
     /// Goes round until it is stopped.
@@ -560,35 +542,26 @@ fn mark_deleted(m: &mut Mailbox, keys: &[String]) -> mail::Result<()> {
 
 /// A running worker. Dropping it stops it, without waiting.
 pub struct Worker {
-    wake: Arc<Notify>,
     stop: watch::Sender<bool>,
     task: JoinHandle<()>,
 }
 
 impl Worker {
     pub fn start(rt: &Handle, mut pass: Pass) -> Self {
-        let wake = Arc::new(Notify::new());
         let (stop, mut stopped) = watch::channel(false);
-        let waker = wake.clone();
+        let wake = pass.events.wake.clone();
         let task = rt.spawn(async move {
             tokio::select! {
-                () = pass.run(&waker) => {}
+                () = pass.run(&wake) => {}
                 // Dropping the worker closes the channel: that is stopping too.
                 () = async { while stopped.changed().await.is_ok() && !*stopped.borrow() {} } => {}
             }
             pass.events.send(Event::Status(Status::Offline(None)));
-            // What is being written is written before the mailbox goes. Every
-            // such job holds the mailbox, started or not.
-            while Arc::strong_count(&pass.disk.0) > 1 {
-                sleep(Duration::from_millis(2)).await;
-            }
+            let disk = pass.disk.clone();
+            drop(pass);
+            disk.close().await;
         });
-        Self { wake, stop, task }
-    }
-
-    /// There is something to send, or someone wants to know now.
-    pub fn wake(&self) {
-        self.wake.notify_one();
+        Self { stop, task }
     }
 
     /// Returns when the mailbox is closed. Does not wait for the server.

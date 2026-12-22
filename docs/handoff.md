@@ -2230,7 +2230,7 @@ and pairing are not there yet.
 
 The second part of phase 6: `crates/e3core/src/engine`. Keys at rest,
 secrets, settings and finding them, one tokio task per account, and the list
-of accounts. Iroh, pairing and backups are not there yet.
+of accounts. Devices follow in the next section.
 
 Reading the C++ for this turned up several ways to lose mail or access to
 it. All were found by reading and none was reproduced; the C++ is unchanged.
@@ -2260,7 +2260,6 @@ In Rust each has a test:
   the last one given then guards them all.
 - Stopping drops the network code where it stands and waits only for the disk.
   Every disk job holds the mailbox, so "none holds it" is when it is over.
-
 - Settings from an Exchange host that only the `_autodiscover` SRV record
   names are now to be reviewed, like others that DNS alone vouches for.
 
@@ -2270,6 +2269,38 @@ yet, where the resolver has to come from the app (phase 9).
 
 Not tried: a real keyring. The tests use one in memory, and this machine has
 no Secret Service.
+
+## The Rust rewrite: devices over Iroh, and pairing (2026-12-22)
+
+The third part of phase 6: `sync/node.rs` (the endpoint), `engine/devices.rs`
+(the task that keeps an account in step) and `engine/pairing.rs`. The wire
+format is in ADR 0010's amendment of today.
+
+What it taught:
+
+- **Closing a connection hides why the other side closed it.** The reason has
+  to be read first, or "denied" shows as "connection lost".
+- **A device just removed was sent the op that says so**, because changes
+  went out before the list of devices was looked at. It is looked at first.
+- **A fixed UDP port is taken for a moment after the endpoint closes**, so
+  starting again tries for up to two seconds.
+- **Taking back an old offer closed the new one**, as both shared the slot
+  that lets strangers ask. Found by breaking that code and seeing every test
+  pass: the slot needed no closing at all.
+- **Two of the first tests proved nothing.** The "vanished" device's tasks
+  were still running and did the work of the one that replaced it; it now has
+  a runtime of its own that is shut down. And the redial after a
+  disconnection was covered by the one still pending from the start.
+
+Each mechanism was broken once on purpose (20 changes), and tests were added
+for what went unnoticed. Two are left without one, as they change only
+timing: dialing a newly paired device at once, and closing the endpoint
+before its account starts.
+
+Not tried: a relay of any kind, two real machines, a network that changes,
+Android. All tests run over loopback with the relay off. The five minutes
+before changes are mailed are not waited for in a test, only what happens
+then. `scripts/p2p-e2e.py` comes with the CLI (phase 7).
 
 ## Next
 

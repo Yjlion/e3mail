@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-use tokio::sync::broadcast;
+use tokio::sync::{Notify, broadcast};
 
 use super::Side;
 use super::worker::Error;
@@ -35,6 +35,8 @@ pub enum Event {
     /// How many older messages are still to come from the server.
     Older(usize),
     Status(Status),
+    /// Another device of the account came or went.
+    Devices,
 }
 
 #[derive(Debug, Clone)]
@@ -50,12 +52,17 @@ pub struct Events {
     account: i32,
     tx: broadcast::Sender<(i32, Event)>,
     state: Arc<Mutex<State>>,
+    /// Wakes the mail worker: there is something to send, or someone wants
+    /// to know now.
+    pub(super) wake: Arc<Notify>,
+    /// The mailbox changed: the other devices should hear of it.
+    pub(super) touched: Arc<Notify>,
 }
 
 impl Events {
     pub fn new(account: i32, tx: broadcast::Sender<(i32, Event)>) -> Self {
         let state = State { status: Status::Offline(None), older: 0 };
-        Self { account, tx, state: Arc::new(Mutex::new(state)) }
+        Self { account, tx, state: Arc::new(Mutex::new(state)), wake: Arc::default(), touched: Arc::default() }
     }
 
     fn lock(&self) -> MutexGuard<'_, State> {
@@ -65,6 +72,7 @@ impl Events {
     pub fn send(&self, event: Event) {
         match &event {
             Event::Status(s) => self.lock().status = s.clone(),
+            Event::Changed | Event::Sent(_) => self.touched.notify_one(),
             Event::Older(n) if std::mem::replace(&mut self.lock().older, *n) == *n => return,
             _ => {}
         }

@@ -16,6 +16,7 @@ use crate::net::Trust;
 
 mod accounts;
 mod at_rest;
+mod devices;
 mod worker;
 
 /// A keyring in memory, which can be locked.

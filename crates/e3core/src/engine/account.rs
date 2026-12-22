@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 
 use tokio::runtime::Handle;
 
+use super::devices::Devices;
 use super::events::{Event, Events, State, Status};
 use super::settings::{self, Link, Settings, Side};
 use super::worker::{Pass, Worker};
@@ -10,6 +11,7 @@ use super::{AtRest, OpenError, Secret, Vault};
 use crate::crypto::seal::Key;
 use crate::mail::{Mailbox, Result};
 use crate::store::config;
+use crate::sync::{by_mail, devices};
 
 /// One account on this device. `mailbox` is for whoever holds the account;
 /// the worker has its own connection to the same database.
@@ -22,6 +24,7 @@ pub struct Account {
     events: Events,
     rt: Handle,
     worker: Option<Worker>,
+    devices: Option<Devices>,
 }
 
 impl Account {
@@ -35,7 +38,17 @@ impl Account {
         let key = at_rest.open(dir)?;
         let mailbox = Mailbox::open(dir, &key)?;
         let vault = Vault::new(at_rest.secrets().clone(), dir, &key, mailbox.ops.device_id());
-        Ok(Self { id, dir: dir.to_path_buf(), key, mailbox, vault, events, rt: rt.clone(), worker: None })
+        Ok(Self {
+            id,
+            dir: dir.to_path_buf(),
+            key,
+            mailbox,
+            vault,
+            events,
+            rt: rt.clone(),
+            worker: None,
+            devices: None,
+        })
     }
 
     pub fn id(&self) -> i32 {
@@ -98,6 +111,10 @@ impl Account {
         if self.worker.is_none() && self.is_configured()? {
             self.worker = Some(Worker::start(&self.rt, self.pass()?));
         }
+        // None is the ordinary case, which opens no endpoint.
+        if self.is_configured()? && !devices::list(&self.mailbox.db)?.is_empty() {
+            self.start_devices()?;
+        }
         Ok(())
     }
 
@@ -105,6 +122,49 @@ impl Account {
         if let Some(worker) = self.worker.take() {
             worker.stop().await;
         }
+        self.stop_devices().await;
+    }
+
+    /// Looks for the account's other devices, and lets them in.
+    pub fn start_devices(&mut self) -> Result<&Devices> {
+        if self.devices.is_none() {
+            let mailbox = Mailbox::open(&self.dir, &self.key)?;
+            self.devices = Some(Devices::start(&self.rt, mailbox, self.events.clone()));
+        }
+        Ok(self.devices.as_ref().expect("just started"))
+    }
+
+    pub async fn stop_devices(&mut self) {
+        if let Some(devices) = self.devices.take() {
+            devices.stop().await;
+        }
+    }
+
+    /// None if they are not running.
+    pub fn devices(&self) -> Option<&Devices> {
+        self.devices.as_ref()
+    }
+
+    /// Removes another device from the account. It is dropped at once.
+    pub fn remove_device(&mut self, device: &str) -> Result<()> {
+        self.mailbox.write(|w| devices::unpair(w, device))?;
+        self.changed();
+        Ok(())
+    }
+
+    /// Mails the devices that are away what changed here, without waiting
+    /// for the timer. False if there was nothing.
+    pub fn mail_changes(&mut self) -> Result<bool> {
+        let connected = self.devices.as_ref().map(Devices::connected).unwrap_or_default();
+        let queued = self.mailbox.write(|w| by_mail::queue_if_due(w, &connected))?;
+        if queued {
+            self.events.wake.notify_one();
+        }
+        Ok(queued)
+    }
+
+    pub(super) fn events(&self) -> &Events {
+        &self.events
     }
 
     /// With settings that have changed.
@@ -116,7 +176,7 @@ impl Account {
     /// There is something to send, or someone wants to know now.
     pub fn sync_now(&mut self) -> Result<()> {
         match &self.worker {
-            Some(worker) => worker.wake(),
+            Some(_) => self.events.wake.notify_one(),
             None => self.start()?,
         }
         Ok(())

@@ -17,7 +17,7 @@ pub use socket::Connection;
 pub use tls::CertInfo;
 
 /// Mail larger than this is refused; no server takes any near it.
-const MAX_MESSAGE: usize = 512 * 1024 * 1024;
+pub(crate) const MAX_MESSAGE: usize = 512 * 1024 * 1024;
 
 /// For HTTP: the same certificates are believed as for mail servers.
 pub(crate) fn https(timeout: std::time::Duration) -> Result<reqwest::ClientBuilder> {

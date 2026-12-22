@@ -4,7 +4,10 @@
 mod account;
 pub mod at_rest;
 pub mod autoconfig;
+mod devices;
+mod disk;
 mod events;
+pub mod pairing;
 mod secrets;
 mod settings;
 #[cfg(test)]
@@ -20,13 +23,18 @@ use tokio::sync::broadcast;
 
 pub use account::Account;
 pub use at_rest::{AtRest, Guard};
+pub use devices::Devices;
 use events::Events;
 pub use events::{Event, State, Status};
 pub use secrets::{Secret, SecretStore, Secrets, Vault};
 pub use settings::{Auth, Endpoint, Incoming, Settings, Side, check};
 pub use worker::{Error as WorkerError, Pass, Round};
 
+use pairing::Joined;
+
 use crate::mail;
+use crate::mime::headers::normalize_addr;
+use crate::store::config;
 
 #[derive(Debug, thiserror::Error)]
 pub enum OpenError {
@@ -199,6 +207,23 @@ impl Engine {
         let dir = self.dir(id);
         std::fs::rename(staged, &dir).map_err(io(&dir))?;
         self.add(id)
+    }
+
+    /// Whether an account with this address is here already.
+    pub fn has(&self, addr: &str) -> bool {
+        self.accounts.iter().any(|a| {
+            a.mailbox.config().get(config::ADDR).is_ok_and(|here| normalize_addr(&here) == normalize_addr(addr))
+        })
+    }
+
+    /// Takes in what `pairing::join` brought.
+    pub fn adopt_joined(&mut self, joined: Joined) -> Result<&mut Account> {
+        let (staged, secrets) = joined.parts();
+        let a = self.adopt(staged)?;
+        for (which, value) in secrets {
+            a.vault().write(&a.mailbox.db, *which, value).map_err(|e| OpenError::Mail(e.into()))?;
+        }
+        Ok(a)
     }
 
     fn add(&mut self, id: i32) -> Result<&mut Account> {

@@ -6,6 +6,7 @@
 mod apply;
 pub mod by_mail;
 pub mod devices;
+pub mod node;
 mod session;
 #[cfg(test)]
 mod tests;
