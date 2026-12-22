@@ -1,0 +1,7 @@
+// SPDX-License-Identifier: MPL-2.0
+//! The e3mail engine (ADR 0026). No UI and no translated text: results and
+//! errors are typed, and the app puts them into words (ADR 0030).
+
+pub mod crypto;
+pub mod store;
+pub mod util;

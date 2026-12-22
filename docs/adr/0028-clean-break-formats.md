@@ -23,3 +23,14 @@ key handling, `qCompress`, Qt's JSON number handling and RNP's key export.
 ## Consequences
 - The release that ships the Rust engine is 0.5.0, and its notes say plainly
   that accounts must be set up again.
+
+## Amendment — 2026-12-22: the storage formats, as built
+- Accounts live in `accounts-2/` in the data directory, not `accounts/`, so
+  the Rust version never touches a v0.4 mailbox beside it.
+- `mail.db` is SQLCipher 4 with its default page format, under a raw 256-bit
+  key (`PRAGMA key = "x'<hex>'"`), so no key stretching. Migration 1 has the
+  same tables, columns and indexes as the C++ version's eight together.
+- A blob is `"E3B1" || nonce (24) || ciphertext || tag (16)`,
+  XChaCha20-Poly1305 bound to the blob's name (the SHA-256 of its content, in
+  hex), under HMAC-SHA-256(database key, `"e3mail blobs v1"`). Its file is
+  named by the HMAC of the name under that same key.

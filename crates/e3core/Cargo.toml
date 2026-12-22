@@ -1,0 +1,27 @@
+[package]
+name = "e3core"
+description = "The e3mail engine: storage, mail, encryption and sync, without any UI"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+argon2 = "0.6"
+chacha20poly1305 = "0.11"
+dirs = "7"
+getrandom = "0.4"
+hex = "0.4"
+hmac = "0.13"
+rusqlite = { version = "0.44", features = ["bundled-sqlcipher-vendored-openssl"] }
+serde_json = "1"
+sha2 = "0.11"
+tempfile = "3"
+thiserror = "2"
+tracing = "0.1"
+uuid = { version = "1", features = ["v4"] }
+zeroize = "1"

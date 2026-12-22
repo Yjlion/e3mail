@@ -73,3 +73,6 @@ dist/
 
 # Rust (src/p2p): cargo run by hand builds here; CMake builds in build/
 /src/p2p/target/
+
+# Rust workspace (crates/)
+/target/
