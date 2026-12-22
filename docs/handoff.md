@@ -2386,6 +2386,22 @@ second time. `config` shows no secrets, the device key included. New:
 
 Not tried: `add --oauth` and signing in for backups with a real provider.
 
+## The Rust rewrite: cxx-qt through CMake (2026-12-22)
+
+The check of phase 0 that was still open, on Linux with Qt 6.8.2. A static
+library with a cxx-qt 0.10 list model was built by CMake through
+`cxx-qt-cmake` (which brings Corrosion), beside a `qt_add_qml_module` with a
+C++ type of its own. QML used both, and rows and signals sent from another
+thread arrived. For phase 8:
+
+- Rust's types need a QML module of their own (`cxx_qt_import_qml_module`,
+  such as `E3mail.Engine`), so each QML file that uses one needs that import.
+- `cxx_qt_import_crate` takes qmake from CMake's Qt, not from `$QMAKE`; its
+  `QMAKE` argument overrides that.
+- The first build took five minutes, and 1.5 GB.
+
+Not tried: Android, Windows and macOS.
+
 ## Next
 
 1. Release v0.2.2 to internal testers in Play Console (it is a draft
