@@ -2049,6 +2049,46 @@ in the tree yet besides these ADRs; the spikes were throwaway.
 - cxx-qt-build runs qmake, moc and qmlcachegen with an empty environment, so
   a relocated Qt needs wrapper scripts that set `LD_LIBRARY_PATH`.
 
+## The Rust rewrite: storage and MIME (2026-12-22)
+
+Phases 1 and 2 are in `crates/e3core`: `util`, `store`, sealing, and `mime`.
+Nothing uses them yet; the app and CLI are still the C++ ones.
+
+**Fixed on the way (the C++ version still has these):**
+- A database with a newer schema than the program knows is refused, not
+  written to.
+- A line break in a name or file name becomes a space, so it cannot add a
+  header to an outgoing message.
+- Encoded words split in the middle of a character are joined before
+  decoding.
+
+**What reading HTML taught:**
+- **A conforming HTML parser is a way to hang the app.** The plan said
+  `ammonia`, but it cannot rename tags or turn layout tables into blocks.
+  `scraper` (html5ever's tree) could, and took a minute in a debug build for
+  50,000 nested `<div>`s: the tree builder walks its open elements for every
+  tag. Only html5ever's *tokenizer* is used now. The nesting is our own
+  (`mime/markup.rs`), at most 256 deep; deeper tags are ignored, not their
+  text.
+- **The tokenizer has one such trap too.** It compares each attribute with
+  all before it: one tag with 100,000 took 9.5 s in a release build. Tags are
+  measured before it sees them, and cut after 256 attributes. A test feeds
+  about a megabyte of each hostile shape we thought of.
+- The nesting differs from a browser's in odd cases (nothing is moved out of
+  a table, for one). That can change how broken mail looks, not what is let
+  through: only known tags and attributes are written, whatever the nesting.
+  The tests check the output with a different parser (`scraper`).
+
+**Lost against ICU:** `encoding_rs` knows the web's charsets. UTF-7, HZ,
+ISO-2022-KR and the DOS code pages other than 866 are no longer decoded, and
+come out as garbage. No such mail has been looked for.
+
+**Not ported yet from `tst_mime`:** the month and day patterns (they belong
+to the app) and the preview that skips quotes (with ingest).
+
+**Not verified:** `rust.yml` has never run, as the branch is not pushed. So
+nothing here has been built on Windows or macOS.
+
 ## Next
 
 1. Release v0.2.2 to internal testers in Play Console (it is a draft
