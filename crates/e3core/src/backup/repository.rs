@@ -321,7 +321,8 @@ impl Repository {
         format!("{OBJECTS}/{}", hex::encode(name))
     }
 
-    fn device_tag(&self, device: &str) -> String {
+    /// What `Snapshot::device` is for this device.
+    pub fn device_tag(&self, device: &str) -> String {
         let tag = seal::hmac(&self.keys.names, format!("device:{device}").as_bytes());
         hex::encode(&tag[..8])
     }

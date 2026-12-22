@@ -7,7 +7,7 @@ STARTTLS) against real Postfix and Dovecot, both receive protocols, and
 server retention observed from the server's side.
 
     cd server/compose && docker compose up -d --build
-    scripts/e2e.py --cli build/dev/src/cli/e3mail-cli
+    scripts/e2e.py --cli target/debug/e3mail-cli
 
 The server's mailboxes should be empty when this starts; it uses alice (IMAP),
 bob (POP3), carol (IMAP over STARTTLS) and dana (POP3 over STARTTLS).
@@ -40,7 +40,7 @@ class Account:
                  "--smtp-security", smtp_security, *trust)
 
     def run(self, *args, raw=False):
-        env = dict(os.environ, E3MAIL_NO_KEYCHAIN="1", QT_LOGGING_RULES="e3.*.info=false")
+        env = dict(os.environ, E3MAIL_NO_KEYCHAIN="1")
         out = subprocess.run([self.cli, "--data-dir", self.dir, *args], env=env,
                              capture_output=True, text=True)
         if out.returncode != 0:
@@ -134,7 +134,7 @@ def gnupg_mail(alice, root):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--cli", default="build/dev/src/cli/e3mail-cli")
+    ap.add_argument("--cli", default="target/debug/e3mail-cli")
     ap.add_argument("--keep", action="store_true", help="keep the data directories")
     args = ap.parse_args()
     root = tempfile.mkdtemp(prefix="e3mail-e2e-")

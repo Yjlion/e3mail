@@ -9,7 +9,7 @@ deltachat-rpc-server.
 
     cd server/compose && docker compose up -d --build
     python3 -m venv /tmp/dc && /tmp/dc/bin/pip install deltachat-rpc-server==2.64.0 deltachat-rpc-client==2.64.0
-    /tmp/dc/bin/python scripts/interop-pass.py --cli build/dev/src/cli/e3mail-cli
+    /tmp/dc/bin/python scripts/interop-pass.py --cli target/debug/e3mail-cli
 
 It adds the users iris, jude and dchat to the test server if they are
 missing; their mailboxes need not be empty.
@@ -54,7 +54,7 @@ class E3:
                  "--smtp-host", SERVER, "--smtp-port", "1465", "--smtp-security", "ssl", "--insecure")
 
     def run(self, *args, raw=False):
-        env = dict(os.environ, E3MAIL_NO_KEYCHAIN="1", QT_LOGGING_RULES="e3.*.info=false")
+        env = dict(os.environ, E3MAIL_NO_KEYCHAIN="1")
         out = subprocess.run([self.cli, "--data-dir", self.dir, *args], env=env, capture_output=True, text=True)
         if out.returncode != 0:
             raise SystemExit(f"FAIL {self.addr} {' '.join(args)}: {out.stderr.strip()}")

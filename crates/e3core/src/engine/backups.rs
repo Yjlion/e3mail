@@ -317,6 +317,8 @@ impl Daily {
 pub struct Restored {
     pub staged: Staged,
     pub account: String,
+    /// The one it came from.
+    pub snapshot: String,
     /// How many messages or attachments the backup had lost.
     pub lost: usize,
 }
@@ -331,8 +333,8 @@ pub async fn restore(
     name: &str,
     progress: impl Fn(usize, usize) + Send + Sync,
 ) -> Result<Restored> {
-    let manifest = match snapshot {
-        Some(name) => repository.manifest(name).await?,
+    let (snapshot, manifest) = match snapshot {
+        Some(name) => (name.to_owned(), repository.manifest(name).await?),
         None => newest(repository).await?,
     };
     let staged = Staged::new(root, ".restore-").map_err(|source| Error::Io { path: root.to_path_buf(), source })?;
@@ -358,17 +360,17 @@ pub async fn restore(
         compose::let_go(&db, mail::MessageState::Failed)
     };
     blocking(settle).await?;
-    Ok(Restored { staged: staged.with_secrets(&manifest.secrets), account: manifest.account, lost })
+    Ok(Restored { staged: staged.with_secrets(&manifest.secrets), account: manifest.account, snapshot, lost })
 }
 
 /// The newest that can be read.
-async fn newest(repository: &Repository) -> Result<Manifest> {
+async fn newest(repository: &Repository) -> Result<(String, Manifest)> {
     let mut first = Error::Nothing;
     for s in repository.snapshots().await? {
         match repository.manifest(&s.name).await {
             Err(e @ Error::Damaged(_)) if matches!(first, Error::Nothing) => first = e,
             Err(Error::Damaged(_)) => {}
-            other => return other,
+            other => return Ok((s.name, other?)),
         }
     }
     Err(first)
@@ -487,7 +489,7 @@ mod tests {
                 .filter(|e| e.as_ref().unwrap().file_name().to_string_lossy().starts_with('.'))
                 .count()
         };
-        assert_eq!(left(&t.dir.path().join("B/accounts")) + left(t.account().dir()), 0);
+        assert_eq!(left(&t.dir.path().join("B/accounts-2")) + left(t.account().dir()), 0);
     }
 
     #[tokio::test]

@@ -19,7 +19,7 @@ async fn accounts_are_kept_and_found_again() {
         e.remove(3).await.unwrap();
         assert_eq!(e.selected(), 2);
     }
-    let list = dir.path().join("accounts/accounts.json");
+    let list = dir.path().join("accounts-2/accounts.json");
     {
         let mut e = engine(dir.path(), Secrets::none());
         assert_eq!((e.accounts().len(), e.selected()), (2, 2));
@@ -35,12 +35,27 @@ async fn accounts_are_kept_and_found_again() {
     }
     // What is left of an account that was not deleted whole is not taken for
     // a new one.
-    std::fs::create_dir(dir.path().join("accounts/5")).unwrap();
+    std::fs::create_dir(dir.path().join("accounts-2/5")).unwrap();
     std::fs::remove_file(&list).unwrap();
     let mut e = engine(dir.path(), Secrets::none());
     assert_eq!(e.accounts().len(), 2);
     let ids = [e.create().unwrap().id(), e.create().unwrap().id(), e.create().unwrap().id()];
     assert_eq!(ids, [3, 4, 6]);
+}
+
+/// The C++ version's accounts can be in the same data directory (ADR 0028).
+#[tokio::test]
+async fn an_older_version_beside_it_is_left_alone() {
+    let dir = dir();
+    let list = dir.path().join("accounts/accounts.json");
+    let theirs = r#"{"accounts":[1],"selected":1,"next_id":2}"#;
+    std::fs::create_dir_all(dir.path().join("accounts/1")).unwrap();
+    std::fs::write(&list, theirs).unwrap();
+    let mut e = engine(dir.path(), Secrets::none());
+    assert!(e.accounts().is_empty() && e.closed().is_empty());
+    e.create().unwrap();
+    assert_eq!(std::fs::read_to_string(&list).unwrap(), theirs);
+    assert_eq!(std::fs::read_dir(dir.path().join("accounts/1")).unwrap().count(), 0);
 }
 
 #[tokio::test]

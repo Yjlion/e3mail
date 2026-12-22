@@ -34,3 +34,8 @@ key handling, `qCompress`, Qt's JSON number handling and RNP's key export.
   XChaCha20-Poly1305 bound to the blob's name (the SHA-256 of its content, in
   hex), under HMAC-SHA-256(database key, `"e3mail blobs v1"`). Its file is
   named by the HMAC of the name under that same key.
+
+## Amendment — 2026-12-22: backups are deflated
+Backups compress with deflate, not zstd as said above: it is one library less,
+and what is large in a mailbox is compressed already. ADR 0020's amendment
+has the format.

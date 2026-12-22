@@ -128,6 +128,14 @@ pub const DEVICE_ONLY: &[&str] = &[
     BACKUP_LAST_ERROR,
 ];
 
+/// What nobody should see on a screen or in a log.
+pub fn is_secret(key: &str) -> bool {
+    matches!(
+        key,
+        IN_PASSWORD | SMTP_PASSWORD | OAUTH_CLIENT_SECRET | OAUTH_REFRESH | BACKUP_DEST_SECRET | BACKUP_KEY | P2PSECRET
+    )
+}
+
 pub fn default_for(key: &str) -> &'static str {
     // UNVERIFIED_TRASH_DAYS and TRASH_PURGE_DAYS read 0 in opposite ways on
     // purpose: 0 days in Trash means "destroy at once", while 0 days in

@@ -2345,6 +2345,47 @@ failed its check.
 Not tried: the real Google Drive, OneDrive or AWS; a large mailbox; the daily
 timer over a real day. `scripts/backup-e2e.py` comes with the CLI (phase 7).
 
+## The Rust rewrite: the CLI, and the first real servers (2026-12-22)
+
+Phase 7: `crates/e3-cli`, with the commands and the JSON of the C++ one. The
+scripts in `scripts/` drive it now (`target/debug/e3mail-cli`), and no longer
+the C++ CLI.
+
+**Verified live, against `server/compose`, all green:**
+- `e2e.py`: IMAP and POP3, implicit TLS and STARTTLS, pinning, retention,
+  mail signed and encrypted by GnuPG, on real Postfix and Dovecot;
+- `p2p-e2e.py` directly, with `--relay` through a real iroh relay with no
+  direct path, and with `--fallback`;
+- `backup-e2e.py` on WebDAV, S3 and SFTP (WebDAV on port 18081 here, as
+  something else has 18080);
+- `interop-pass.py` with Delta Chat 2.64.0: SecureJoin both ways, encrypted
+  mail both ways, read receipts both ways.
+
+None of these found a fault in the engine. The CLI's own tests run the
+program against the servers in memory.
+
+What it taught:
+
+- **The engine put accounts in `accounts/`**, where v0.4 keeps its own. ADR
+  0028 says `accounts-2/`, and the function for it existed, but nothing used
+  it. Started beside a v0.4 mailbox it would have read that one's list and
+  written its own over it. Found by reading while writing the CLI.
+- **`restore <id>` never worked in the C++ CLI** since backups took the name:
+  the backup command came first and asked for `--dest`, so `p2p-e2e.py
+  --fallback` could not have passed since then. Both work now.
+- **A reply to encrypted mail lost its encryption in the C++ CLI**, as the
+  default of `--encrypt` replaced what the reply had asked for. It is only
+  replaced now when the option is given.
+
+**Different from the C++ CLI:** options belong to their command, and a wrong
+one is an error (exit code 2). Changing a message that does not exist is an
+error. Servers known only from DNS, outside the address's domain, are named
+and not used. An account that is here already is not restored or paired a
+second time. `config` shows no secrets, the device key included. New:
+`import` for `.eml` and mbox files. `devices` no longer says `sync_built_in`.
+
+Not tried: `add --oauth` and signing in for backups with a real provider.
+
 ## Next
 
 1. Release v0.2.2 to internal testers in Play Console (it is a draft

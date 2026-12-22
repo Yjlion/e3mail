@@ -36,6 +36,7 @@ pub use worker::{Error as WorkerError, Pass, Round};
 use crate::mail;
 use crate::mime::headers::normalize_addr;
 use crate::store::config;
+use crate::util::paths;
 
 #[derive(Debug, thiserror::Error)]
 pub enum OpenError {
@@ -129,7 +130,7 @@ pub struct Engine {
 impl Engine {
     /// `rt` is where the accounts' tasks run. The app owns it.
     pub fn open(data_dir: &Path, at_rest: AtRest, rt: Handle) -> Result<Self> {
-        let root = data_dir.join("accounts");
+        let root = paths::accounts_dir(data_dir);
         std::fs::create_dir_all(&root).map_err(io(&root))?;
         sweep(&root);
         let list = read_list(&root)?;

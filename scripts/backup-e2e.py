@@ -4,10 +4,10 @@
 WebDAV, S3 and SFTP servers, and its mail server for the account.
 
     cd server/compose && docker compose --profile backup up -d
-    scripts/backup-e2e.py [--cli build/dev/src/cli/e3mail-cli] [--tests build/dev/tests]
+    scripts/backup-e2e.py [--cli target/debug/e3mail-cli]
 
-For each destination: the live part of tst_backup (put, get, list,
-remove, then a whole backup and restore), then e3mail-cli as a person would
+For each destination: e3core's test for real servers (put, get, list,
+remove), then e3mail-cli as a person would
 use it: an account, a note to self, backup-setup, backup-now, backup-list,
 restore on a new data directory, and the note read there.
 """
@@ -19,7 +19,7 @@ import subprocess
 import sys
 import tempfile
 
-ENV = dict(os.environ, E3MAIL_NO_KEYCHAIN="1", QT_LOGGING_RULES="e3.*.info=false")
+ENV = dict(os.environ, E3MAIL_NO_KEYCHAIN="1")
 SERVER = "127.0.0.1"
 
 
@@ -61,8 +61,7 @@ def clean():
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--cli", default="build/dev/src/cli/e3mail-cli")
-    ap.add_argument("--tests", default="build/dev/tests")
+    ap.add_argument("--cli", default="target/debug/e3mail-cli")
     ap.add_argument("--keep", action="store_true")
     args = ap.parse_args()
     root = tempfile.mkdtemp(prefix="e3mail-backup-")
@@ -72,16 +71,16 @@ def main():
                         "rm -rf /var/mail/e3.test/alice/Maildir/new/* /var/mail/e3.test/alice/Maildir/cur/*"], check=True)
         dests = destinations(args.cli, root)
 
-        print("1. tst_backup against each destination")
+        print("1. the test for real servers, against each destination")
         listed = os.path.join(root, "destinations.json")
         with open(listed, "w") as f:
             json.dump([{"config": c, "secret": s} for _, c, s in dests], f)
-        out = subprocess.run([os.path.join(args.tests, "tst_backup"), "liveDestinations"],
-                             env=dict(ENV, E3MAIL_TEST_DESTINATIONS=listed, QT_QPA_PLATFORM="offscreen"),
-                             capture_output=True, text=True)
+        out = subprocess.run(["cargo", "test", "-p", "e3core", "--lib", "backup::tests::real_servers"],
+                             cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                             env=dict(ENV, E3MAIL_TEST_DESTINATIONS=listed), capture_output=True, text=True)
         if out.returncode:
             print(out.stdout[-3000:], out.stderr[-2000:])
-        check(out.returncode == 0, "put, get, list, remove, backup and restore on " + ", ".join(n for n, _, _ in dests))
+        check(out.returncode == 0 and "1 passed" in out.stdout, "put, get, list and remove on " + ", ".join(n for n, _, _ in dests))
         clean()
 
         print("2. e3mail-cli, as a person would")

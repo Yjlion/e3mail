@@ -5,7 +5,7 @@ paired with a code and syncing over Iroh between two processes on this
 machine (relay off, fixed ports).
 
     cd server/compose && docker compose up -d --build
-    scripts/p2p-e2e.py --cli build/dev/src/cli/e3mail-cli
+    scripts/p2p-e2e.py --cli target/debug/e3mail-cli
 
     --relay http://127.0.0.1:3340   the same through server/compose's relay
                                     (docker compose --profile relay up -d),
@@ -27,7 +27,7 @@ import time
 
 CONTAINER = "e3mail-test-mail"
 SERVER = "127.0.0.1"
-ENV = dict(os.environ, E3MAIL_NO_KEYCHAIN="1", QT_LOGGING_RULES="e3.*.info=false")
+ENV = dict(os.environ, E3MAIL_NO_KEYCHAIN="1")
 
 
 def check(cond, what):
@@ -83,8 +83,7 @@ def run_both(a, b, seconds):
     """Both devices running at once, as two apps would; their sync logs are
     printed if a check fails. Returns what each printed at the end (the
     paths to the devices it was connected to)."""
-    env = dict(ENV, QT_LOGGING_RULES="e3.*.info=false;e3.sync.info=true;e3.engine.info=true",
-               QT_FORCE_STDERR_LOGGING="1")
+    env = dict(ENV, RUST_LOG="e3core=debug")
     procs = [subprocess.Popen(d.cmd("run", str(seconds)), env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                               text=True) for d in (a, b)]
     results = []
@@ -97,7 +96,7 @@ def run_both(a, b, seconds):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--cli", default="build/dev/src/cli/e3mail-cli")
+    ap.add_argument("--cli", default="target/debug/e3mail-cli")
     ap.add_argument("--relay", help="a relay's URL; the devices then reach each other only through it")
     ap.add_argument("--fallback", action="store_true", help="never run both devices at once")
     ap.add_argument("--keep", action="store_true")
@@ -131,7 +130,7 @@ def main():
         print("1. pairing with a code" + (" through the relay" if args.relay else ""))
         offer = subprocess.Popen(a.cmd("pair-offer", "--yes"), env=ENV, stdout=subprocess.PIPE, text=True)
         code = read_json(offer.stdout)["code"]
-        check(code.startswith("E3PAIR1:"), "the existing device prints a code")
+        check(code.startswith("E3PAIR2:"), "the existing device prints a code")
         if args.relay:
             payload = json.loads(base64.urlsafe_b64decode(code[8:] + "=" * (-len(code[8:]) % 4)))
             addrs = json.loads(payload["a"])["addrs"]

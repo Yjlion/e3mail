@@ -28,7 +28,7 @@ mod threading;
 pub mod types;
 pub mod vcard;
 mod words;
-mod zones;
+pub mod zones;
 
 pub use mailbox::{Error, Mailbox, Result, Write};
 pub use types::*;
