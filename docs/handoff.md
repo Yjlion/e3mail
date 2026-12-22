@@ -2005,6 +2005,50 @@ runners.** "Temporary failure resolving 'azure.archive.ubuntu.com'" took
 out a release and two CI runs on 2026-11-11 while GitHub's status page
 said all was well. Re-run the failed jobs later before changing anything.
 
+## The Rust rewrite: phase 0 (2026-12-22)
+
+The person asked for a rewrite in Rust. They chose a parallel clean rewrite,
+Sequoia for OpenPGP, and a clean break in formats. The QML views stay, bound
+through cxx-qt ([ADRs 0026–0030](adr/README.md)). Nothing of the rewrite is
+in the tree yet besides these ADRs; the spikes were throwaway.
+
+**What the spikes showed (Debian 13 container, Rust 1.100):**
+- **Slint 1.19 was tried for the UI and dropped.**
+  - What worked: it shapes Arabic and Hebrew and orders mixed bidi lines
+    correctly. Its `StyledText` showed bold, italic, links, code, colour,
+    lists, quotes and inline images in both directions.
+  - What failed: IME composition reaches only its plain `TextInput`, so a
+    rich composer would lose Chinese and Japanese input.
+  - Also seen: `StyledText` dropped bold at the very start or end of a
+    block.
+- **Sequoia 2.6 needs settings to interoperate with GnuPG 2.4.** With its
+  defaults, gpg fails with `packet(1) with unknown version 6`. Keys must be
+  made with `Profile::RFC4880` and advertise only SEIPDv1. With both, mail
+  round-tripped with gpg both ways, signatures included (ADR 0027).
+- **The database layer builds.** rusqlite's bundled SQLCipher, with vendored
+  OpenSSL, encrypts the file; FTS5 with `unicode61 remove_diacritics 2`
+  matches.
+- **cxx-qt works with QML (0.10, against Qt 6.8.2, offscreen).** A Rust
+  `QObject` exposed a property, an invokable (called as `markAllRead` from
+  QML), and a signal emitted from a worker thread through
+  `CxxQtThread::queue`. A Rust `QAbstractListModel` with named roles fed a
+  `ListView`. UTF-8 in German, Arabic and Japanese came through intact.
+  Qt printed three `QThreadStorage` warnings at exit; their cause is not
+  understood yet.
+
+**Not verified:**
+- cxx-qt under CMake + Corrosion (the spike built with Cargo alone);
+- anything on Android, Windows or macOS;
+- the slimmed app's dependencies on CI.
+
+**Traps in this container:**
+- No sudo, fonts, pkg-config, make, ranlib, g++ or Qt: all were unpacked
+  from Debian packages into a local sysroot.
+- `/tmp` is a 2.9 GB tmpfs, and a cxx-qt build fills it. Keep
+  `CARGO_TARGET_DIR` and `TMPDIR` on disk.
+- cxx-qt-build runs qmake, moc and qmlcachegen with an empty environment, so
+  a relocated Qt needs wrapper scripts that set `LD_LIBRARY_PATH`.
+
 ## Next
 
 1. Release v0.2.2 to internal testers in Play Console (it is a draft
