@@ -74,8 +74,11 @@ scripts/e2e.py                                  # and the others, see each one's
 - **CI for Rust** (`rust.yml`) first ran on 2026-12-22. Linux passed; macOS
   and Windows built and failed one test each. macOS gives "not trusted" as a
   bare number, which was shown as such and is now read as an unknown issuer;
-  on Windows only the test was wrong. See the branch's latest run for whether
-  that settled it.
+  on Windows only the test was wrong. All three pass since `dca073c`.
+- **The macOS jobs are optional** in `ci.yml` and `rust.yml`: a failure there
+  does not fail the run, so look at the job itself. GitHub had no macOS runner
+  for the C++ job on this branch, so that one is still unchecked here; the
+  C++ jobs for Linux, Windows and Android passed.
 - Android's DNS resolver, keyring and iroh's JNI context have to come from
   the app.
 - `cargo deny` for the licences is planned and not set up.

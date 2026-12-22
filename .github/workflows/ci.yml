@@ -30,7 +30,9 @@ jobs:
         include:
           - { name: Linux, os: ubuntu-24.04 }
           - { name: Windows, os: windows-2022 }
-          - { name: macOS, os: macos-15 }
+          - { name: macOS, os: macos-15, optional: true }
+    # GitHub is at times short of macOS runners, so macOS does not fail the run.
+    continue-on-error: ${{ matrix.optional || false }}
     steps:
       - uses: actions/checkout@v4
       # Sync between devices is a Rust crate (src/p2p, ADR 0010), built by
