@@ -3,7 +3,7 @@ use super::encoding::{encode_base64_lines, encode_header, encode_quoted_printabl
 use super::headers::{Address, format_address_list, format_date};
 use crate::crypto::seal::random;
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Attachment {
     pub filename: String,
     /// Empty: guessed from the file name.
