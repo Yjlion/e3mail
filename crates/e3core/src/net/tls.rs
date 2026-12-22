@@ -162,9 +162,20 @@ fn problem_of(e: &rustls::Error) -> Problem {
             C::Revoked => Problem::Revoked,
             // What webpki says of most self-signed certificates.
             C::Other(e) if e.to_string().contains("CaUsedAsEndEntity") => Problem::UnknownIssuer,
+            C::Other(e) => apple_problem(&e.to_string()),
             e => Problem::Other(e.to_string()),
         },
         e => Problem::Other(e.to_string()),
+    }
+}
+
+/// macOS and iOS give most reasons only as a number at the end of a sentence.
+fn apple_problem(text: &str) -> Problem {
+    match text.rsplit(|c: char| !c.is_ascii_digit()).find(|n| !n.is_empty()) {
+        Some("67843") => Problem::UnknownIssuer, // errSecNotTrusted
+        Some("67818") => Problem::Expired,       // errSecCertificateExpired
+        Some("67819") => Problem::NotYetValid,   // errSecCertificateNotValidYet
+        _ => Problem::Other(text.to_owned()),
     }
 }
 
@@ -211,5 +222,14 @@ mod tests {
         let spaced = "A334 7807 083C 4EBB 9725 86CE E104 822F 5D67 EFF7 2086 CF45 6204 B537 B286 D2B6";
         assert_eq!(normalize_fingerprint(spaced).as_deref(), Some(sha));
         assert_eq!(normalize_fingerprint("A3:34"), None);
+    }
+
+    #[test]
+    fn reasons_as_apple_gives_them() {
+        // As CI's macOS said it.
+        let text = "OtherError(\"“mail.e3.test” certificate is not trusted: -67843\")";
+        assert_eq!(apple_problem(text), Problem::UnknownIssuer);
+        assert_eq!(apple_problem("“x” certificate is expired: -67818"), Problem::Expired);
+        assert_eq!(apple_problem("something else: -1"), Problem::Other("something else: -1".into()));
     }
 }

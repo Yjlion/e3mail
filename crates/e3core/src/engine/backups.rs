@@ -573,7 +573,16 @@ mod tests {
             std::fs::create_dir(&path).unwrap();
             std::fs::write(path.join("copy.db"), "x").unwrap();
             if let Some(old) = old {
-                std::fs::File::open(&path).unwrap().set_modified(old).unwrap();
+                let mut open = std::fs::OpenOptions::new();
+                open.read(true);
+                #[cfg(windows)]
+                {
+                    use std::os::windows::fs::OpenOptionsExt;
+                    // FILE_WRITE_ATTRIBUTES, and FILE_FLAG_BACKUP_SEMANTICS,
+                    // without which a directory does not open.
+                    open.access_mode(0x100).custom_flags(0x0200_0000);
+                }
+                open.open(&path).unwrap().set_modified(old).unwrap();
             }
             path
         };
