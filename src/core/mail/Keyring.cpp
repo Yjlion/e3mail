@@ -40,11 +40,13 @@ QStringList Keyring::store(MailContext &ctx, const QByteArray &keydata, bool sec
 {
     const QStringList fprs = ctx.pgp.import(keydata);
     for (const QString &fpr : fprs) {
-        // Store our own serialisation, merged with anything already known.
+        // Store our own serialisation, merged with anything already known. A
+        // public key never replaces a secret one: ours is in every mail we
+        // send, so anyone can put it in a header of theirs.
         const QByteArray data = secret ? ctx.pgp.exportSecret(fpr) : ctx.pgp.exportPublic(fpr);
         ctx.db.run("INSERT INTO keys(fingerprint, data, secret, created_at) VALUES(?, ?, ?, ?) "
-                   "ON CONFLICT(fingerprint) DO UPDATE SET data=excluded.data, "
-                   "secret=max(secret, excluded.secret)",
+                   "ON CONFLICT(fingerprint) DO UPDATE SET data=excluded.data, secret=excluded.secret "
+                   "WHERE excluded.secret >= keys.secret",
                    fpr, data, secret, QDateTime::currentMSecsSinceEpoch());
     }
     return fprs;
