@@ -624,6 +624,8 @@ fn devices_come_and_go() {
     assert_eq!(names(&mut d), ["A", "Phone", "No endpoint", "Nor this"]);
     assert_eq!(devices::by_node(&d.w.at(B).db, "node-c").unwrap().as_deref(), Some("c"));
     // Set up anew, the phone keeps its endpoint and has another id.
+    // Later than the others: in the same millisecond, the id decides the order.
+    tick();
     d.w.write(A, |w| devices::pair(w, "c2", "Phone 2", Some("node-c")));
     d.w.write(A, |w| devices::unpair(w, "d"));
     d.push();

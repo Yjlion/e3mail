@@ -11,16 +11,13 @@ Both trees are complete and independent until the cutover. The sections
 called "The Rust rewrite: …" near the end say what each part taught. What is
 between here and there is about the C++ version.
 
-**First, before phase 8 (decided 2026-12-22): fix the key loss in the released
-C++ version**, on a branch of its own from `main`, not on `rust-rewrite`. When
-a mail's `Autocrypt` header carries the account's own public key,
-`Keyring::store` (`src/core/mail/Keyring.cpp`) writes a public-only export
-over the stored secret key, and it is gone at the next start. This was found
-by reading: begin with a failing test in `tests/tst_engine.cpp` that receives
-such a mail, opens the account again and decrypts. The Rust `keyring::store`
-and its test show the behaviour wanted. The C++ version's other ways to lose
-mail are in the sections on accounts and on backups below; whether to fix
-those too is not decided.
+**The key loss in the released C++ version is fixed** in
+[#30](https://github.com/Yjlion/e3mail/pull/30), from `main`, not merged as of
+2026-12-22. A public key from a mail header no longer replaces our stored
+secret key; a test reproduced the loss first. Accounts it has already happened
+to are not repaired. A release with the fix is the person's to make. The C++
+version's other ways to lose mail are in the sections on accounts and on
+backups below; whether to fix those too is not decided. **So phase 8 is next.**
 
 **Decided, not to be asked again:** a parallel rewrite with one cutover (ADR
 0026), the QML views stay and are bound through cxx-qt (Slint was tried and
@@ -79,6 +76,8 @@ scripts/e2e.py                                  # and the others, see each one's
   does not fail the run, so look at the job itself. GitHub had no macOS runner
   for the C++ job on this branch, so that one is still unchecked here; the
   C++ jobs for Linux, Windows and Android passed.
+- `devices_come_and_go` failed once on CI, by chance: two devices paired in
+  the same millisecond are listed by id. The test waits a moment now.
 - Android's DNS resolver, keyring and iroh's JNI context have to come from
   the app.
 - `cargo deny` for the licences is planned and not set up.
@@ -2257,7 +2256,7 @@ stored row, also when that row is our own secret key. So anyone who sends us
 our own public key in their `Autocrypt` header makes our secret key vanish
 from the database: mail stays readable until the next start, and not after.
 Our public key is in every mail we send. The Rust version keeps the secret,
-and a test restarts to see it. **Not fixed in C++.**
+and a test restarts to see it. (Since reproduced, and fixed in C++ by #30.)
 
 **Behaves differently from the C++ version, on purpose:**
 - Reminders set more than two days ahead fire. In C++ they never did.
