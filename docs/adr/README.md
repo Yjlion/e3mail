@@ -24,7 +24,7 @@ that supersedes it, or a dated amendment block inside it, and add a row here.
 | [0017](0017-certificate-pinning.md) | Self-signed servers: pin one certificate, after showing it | Accepted |
 | [0018](0018-background-sync-on-android.md) | Android: background sync through a foreground service, if asked | Accepted |
 | [0019](0019-oauth-for-google-and-microsoft.md) | OAuth 2 for Google and Microsoft | Accepted |
-| [0020](0020-encrypted-backups.md) | Encrypted backups, to a place the person chooses | Accepted |
+| [0020](0020-encrypted-backups.md) | Encrypted backups, to a place the person chooses | Accepted; amended 2026-12-22 (the Rust version: format 2, healing, SFTP everywhere) |
 | [0021](0021-securejoin.md) | SecureJoin: verifying a contact by scanning their code, as Delta Chat does | Accepted |
 | [0022](0022-read-receipts-disappearing-mail-and-trust.md) | Read receipts to trusted senders, disappearing mail into Trash, trust set by hand | Accepted |
 | [0023](0023-encryption-at-rest.md) | Encryption at rest: the database and blobs, under a per-account key | Accepted |

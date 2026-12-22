@@ -26,7 +26,6 @@ use iroh::SecretKey;
 use iroh::endpoint::{Connection, RecvStream, SendStream};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-use tempfile::TempDir;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::sync::mpsc;
 use tokio::task::{JoinSet, spawn_blocking};
@@ -35,10 +34,10 @@ use tokio::time::{Instant, sleep_until, timeout};
 use super::devices::lock;
 use super::disk::Disk;
 use super::events::{Event, Events};
-use super::{Account, Secret, at_rest};
+use super::{Account, Staged, at_rest};
 use crate::crypto::seal::{self, Key};
 use crate::mail::mailbox::Query;
-use crate::mail::{self, Mailbox};
+use crate::mail::{self, Mailbox, MessageState, compose};
 use crate::mime::headers::normalize_addr;
 use crate::payload;
 use crate::store::oplog::kind;
@@ -173,10 +172,6 @@ struct File {
 #[derive(Serialize, Deserialize)]
 struct Done {}
 
-/// Secrets the other device should have too. Backups are each device's own.
-const SHARED: [(Secret, &str); 3] =
-    [(Secret::IncomingPassword, "incoming"), (Secret::SmtpPassword, "smtp"), (Secret::OAuthRefresh, "oauth")];
-
 /// How far a copy has come.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Progress {
@@ -214,11 +209,7 @@ impl Account {
     /// Makes a code with which one other device can join this account. The
     /// future needs no access to the account.
     pub fn offer(&mut self) -> Result<impl Future<Output = Result<Offer>> + use<>> {
-        let vault = self.vault();
-        let secrets = SHARED
-            .iter()
-            .map(|(s, name)| Ok(((*name).to_owned(), vault.read(&self.mailbox.db, *s)?)))
-            .collect::<Result<Vec<_>>>()?;
+        let secrets = self.vault().shared(&self.mailbox.db)?;
         let account = self.mailbox.config().get(config::ADDR)?;
         let relay = self.mailbox.config().get(config::P2PRELAY)?;
         let (dir, key, events) = (self.dir().to_path_buf(), self.key().clone(), self.events().clone());
@@ -422,22 +413,9 @@ async fn serve(
 
 // ------------------------------------------------------------------- joining
 
-/// A copied account, for `Engine::adopt_joined`. Dropped, it is deleted.
-pub struct Joined {
-    _work: TempDir,
-    staged: PathBuf,
-    secrets: Vec<(Secret, String)>,
-}
-
-impl Joined {
-    pub(super) fn parts(&self) -> (&Path, &[(Secret, String)]) {
-        (&self.staged, &self.secrets)
-    }
-}
-
 /// Copies the account a code is for into a directory under `root`, which is
 /// the engine's, as a device called `name`.
-pub async fn join(root: &Path, code: &Code, name: &str, progress: impl Fn(Progress)) -> Result<Joined> {
+pub async fn join(root: &Path, code: &Code, name: &str, progress: impl Fn(Progress)) -> Result<Staged> {
     let relay = Relay::from_setting(&code.relay);
     // An offer that can only be reached on this machine is answered from it.
     let here = relay == Relay::Off && node::only_loopback(&code.addr);
@@ -470,7 +448,7 @@ struct Joining<'a> {
 }
 
 impl Joining<'_> {
-    async fn copy(self, conn: &Connection, progress: &impl Fn(Progress)) -> Result<Joined> {
+    async fn copy(self, conn: &Connection, progress: &impl Fn(Progress)) -> Result<Staged> {
         let device = uuid::Uuid::new_v4().to_string();
         let (mut send, mut recv) = conn.open_bi().await.map_err(lost)?;
         let name: String = self.name.chars().take(NAME_LENGTH).collect();
@@ -486,15 +464,14 @@ impl Joining<'_> {
             return Err(Error::OtherAccount);
         }
 
-        let work = tempfile::Builder::new().prefix(".join-").tempdir_in(self.root)?;
-        let staged = work.path().join("account");
-        std::fs::create_dir(&staged)?;
-        let key = at_rest::stage(&staged)?;
-        let blobs = BlobStore::open(&staged.join("blobs"), &key)?;
+        let staged = Staged::new(self.root, ".join-")?;
+        let dir = staged.dir().to_path_buf();
+        let key = at_rest::stage(&dir)?;
+        let blobs = BlobStore::open(&dir.join("blobs"), &key)?;
         let total = manifest.db.size + manifest.blobs.iter().map(|b| b.size).sum::<u64>();
         let done = Arc::new(AtomicU64::new(0));
         let mut copying = JoinSet::new();
-        copying.spawn(copy_database(conn.clone(), staged.join("mail.db"), manifest.db.clone(), done.clone()));
+        copying.spawn(copy_database(conn.clone(), dir.join("mail.db"), manifest.db.clone(), done.clone()));
         let mut left = manifest.blobs.iter().cloned();
         loop {
             while copying.len() < AT_ONCE
@@ -509,12 +486,7 @@ impl Joining<'_> {
 
         let from = conn.remote_id().to_string();
         let (secret, relay, reach) = (hex::encode(self.secret.to_bytes()), self.code.relay.clone(), self.reach);
-        let secrets = SHARED.iter().filter_map(|(s, name)| {
-            let (_, value) = manifest.secrets.iter().find(|(n, _)| n == name)?;
-            Some((*s, value.clone()))
-        });
-        let secrets = secrets.collect();
-        let dir = staged.clone();
+        let staged = staged.with_secrets(&manifest.secrets);
         let settle = move || -> Result<()> {
             let its_key = Key::from_hex(&manifest.db_key).ok_or(Error::Damaged)?;
             let mut db = Database::open(&dir.join("mail.db"), &its_key)?;
@@ -528,6 +500,9 @@ impl Joining<'_> {
             drop(db);
             let mut m = Mailbox::open(&dir, &key)?;
             m.write(|w| {
+                // The other device sends it, and this one shows it as sent,
+                // as it does all that others send.
+                compose::let_go(w, MessageState::Sent)?;
                 // The one it came from is the first it knows, besides those
                 // that one knew.
                 devices::remember(w, &manifest.device, &manifest.name, Some(&from))?;
@@ -547,7 +522,7 @@ impl Joining<'_> {
         // in, which is when it ends the stream, the account can be used.
         node::write_json(&mut send, &Done {}).await?;
         match timeout(ANSWER, node::read_frame(&mut recv)).await.map_err(lost)?? {
-            None => Ok(Joined { _work: work, staged, secrets }),
+            None => Ok(staged),
             Some(_) => Err(Error::Node(node::Error::Unexpected)),
         }
     }
@@ -600,7 +575,7 @@ mod tests {
 
     /// Another device that offers `db` and one blob under names that may not
     /// be theirs.
-    async fn offer(db: (&str, &[u8]), blob: (&str, &[u8])) -> Result<Joined> {
+    async fn offer(db: (&str, &[u8]), blob: (&str, &[u8])) -> Result<Staged> {
         let options = Options { secret: SecretKey::generate(), relay: Relay::Off, port: 0, reach: Reach::Loopback };
         let node = Node::start(options).await.unwrap();
         let code = Code { addr: node.addr(), token: "t".into(), account: "a@x.test".into(), relay: "off".into() };

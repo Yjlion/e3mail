@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 
 use tokio::runtime::Handle;
 
+use super::backups::Backups;
 use super::devices::Devices;
 use super::events::{Event, Events, State, Status};
 use super::settings::{self, Link, Settings, Side};
@@ -25,6 +26,7 @@ pub struct Account {
     rt: Handle,
     worker: Option<Worker>,
     devices: Option<Devices>,
+    pub(super) backup: Backups,
 }
 
 impl Account {
@@ -35,6 +37,7 @@ impl Account {
         events: Events,
         rt: &Handle,
     ) -> std::result::Result<Self, OpenError> {
+        super::sweep(dir);
         let key = at_rest.open(dir)?;
         let mailbox = Mailbox::open(dir, &key)?;
         let vault = Vault::new(at_rest.secrets().clone(), dir, &key, mailbox.ops.device_id());
@@ -48,6 +51,7 @@ impl Account {
             rt: rt.clone(),
             worker: None,
             devices: None,
+            backup: Backups::default(),
         })
     }
 
@@ -115,6 +119,10 @@ impl Account {
         if self.is_configured()? && !devices::list(&self.mailbox.db)?.is_empty() {
             self.start_devices()?;
         }
+        // Runs also when none are set up: that can change at any time.
+        if self.is_configured()? {
+            self.start_backups()?;
+        }
         Ok(())
     }
 
@@ -123,6 +131,7 @@ impl Account {
             worker.stop().await;
         }
         self.stop_devices().await;
+        self.stop_backups().await;
     }
 
     /// Looks for the account's other devices, and lets them in.
@@ -161,6 +170,10 @@ impl Account {
             self.events.wake.notify_one();
         }
         Ok(queued)
+    }
+
+    pub(super) fn runtime(&self) -> &Handle {
+        &self.rt
     }
 
     pub(super) fn events(&self) -> &Events {

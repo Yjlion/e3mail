@@ -4,9 +4,11 @@
 //!
 //! This crate does not know e3core, so that e3core's own tests can use it.
 
+mod cloud;
 mod mail;
 mod oauth;
 
+pub use cloud::FakeCloud;
 pub use mail::{Envelope, FakeMailServer, Switches};
 pub use oauth::FakeOAuthServer;
 

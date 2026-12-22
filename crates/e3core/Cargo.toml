@@ -14,9 +14,11 @@ workspace = true
 anyhow = "1"
 argon2 = "0.6"
 base64 = "0.23.1"
+bytes = "1"
 chacha20poly1305 = "0.11"
 dirs = "7"
 encoding_rs = "0.8.44"
+flate2 = "1.1"
 getrandom = "0.4"
 hex = "0.4"
 hmac = "0.13"
@@ -25,9 +27,21 @@ iroh = { version = "1.7", default-features = false, features = ["fast-apple-data
 jiff = { version = "1.1.1", features = ["tzdb-bundle-always"] }
 memchr = "2.8.4"
 mime_guess = "2.0.5"
+percent-encoding = "2.3"
 reqwest = { version = "0.13.5", default-features = false, features = ["http2", "rustls-no-provider"] }
 roxmltree = "0.21.3"
 rusqlite = { version = "0.44", features = ["bundled-sqlcipher-vendored-openssl"] }
+russh = { version = "0.66", default-features = false, features = [
+    "aws-lc-rs",
+    "cipher-aes-ctr",
+    "cipher-aes-gcm",
+    "kex-ecdh",
+    "kex-mlkem",
+    "key-ecdsa",
+    "key-encryption",
+    "key-rsa",
+] }
+russh-sftp = "4.0"
 rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "prefer-post-quantum", "std", "tls12"] }
 rustls-platform-verifier = "0.7.1"
 # crypto-rust needs both allow- features: Sequoia calls the backend young, and

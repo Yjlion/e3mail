@@ -49,7 +49,7 @@ pub const OAUTH_REFRESH: &str = "oauth_refresh";
 pub const BACKUP_DEST: &str = "backup_dest";
 pub const BACKUP_DEST_SECRET: &str = "backup_dest_secret";
 pub const BACKUP_KEY: &str = "backup_key";
-/// ISO time of the last success
+/// when one last succeeded, in milliseconds since the epoch
 pub const BACKUP_LAST: &str = "backup_last";
 pub const BACKUP_LAST_ERROR: &str = "backup_last_error";
 // Policy

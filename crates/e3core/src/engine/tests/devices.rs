@@ -4,10 +4,10 @@
 
 use e3_testsupport::FakeMailServer;
 
-use super::super::pairing::{self, Code, Joined, Offer, Progress};
+use super::super::pairing::{self, Code, Offer, Progress};
 use super::*;
 use crate::mail::tests::{ALICE, BOB, draft};
-use crate::mail::{Detail, Tag, compose, contacts, organize, search};
+use crate::mail::{Detail, MessageState, Tag, compose, contacts, organize, search};
 use crate::net::oauth::{self, Tokens};
 use crate::store::config;
 use crate::store::oplog::kind;
@@ -81,7 +81,7 @@ impl Setup {
         alice(&mut self.a).offer().unwrap().await.unwrap()
     }
 
-    async fn join(&mut self, name: &str) -> pairing::Result<Joined> {
+    async fn join(&mut self, name: &str) -> pairing::Result<Staged> {
         let offer = self.offer().await;
         let e = self.engine(name);
         let code = offer.code().clone();
@@ -97,7 +97,7 @@ impl Setup {
     async fn second(&mut self) -> Engine {
         let joined = self.join("B").await.unwrap();
         let mut b = self.engine("B");
-        b.adopt_joined(joined).unwrap().start_devices().unwrap();
+        b.take_in(joined).unwrap().start_devices().unwrap();
         until("they are connected", || connected(&self.a, &b)).await;
         b
     }
@@ -188,7 +188,7 @@ async fn one_that_vanished_is_replaced_when_it_returns() {
     let rt = tokio::runtime::Builder::new_multi_thread().worker_threads(1).enable_all().build().unwrap();
     let root = t.dir.path().join("B");
     let mut b = Engine::open(&root, AtRest::new(Secrets::none()), rt.handle().clone()).unwrap();
-    b.adopt_joined(joined).unwrap().start_devices().unwrap();
+    b.take_in(joined).unwrap().start_devices().unwrap();
     until("they are connected", || connected(&t.a, &b)).await;
     let at = t.a.accounts()[0].devices().unwrap().connected();
     rt.shutdown_background();
@@ -305,6 +305,9 @@ async fn a_new_device_has_everything() {
     s.auth = Auth::OAuth { provider: Box::new(oauth::known("google").unwrap()), tokens };
     alice(&mut t.a).configure(&s).unwrap();
 
+    // Waiting there to be sent, which is for that device to do.
+    alice(&mut t.a).mailbox.write(|w| compose::queue(w, &draft(BOB, "waiting", "x"))).unwrap();
+
     let offer = t.offer().await;
     let mut c = t.engine("C");
     let code: Code = format!(" {}\n", offer.code()).parse().unwrap();
@@ -319,7 +322,7 @@ async fn a_new_device_has_everything() {
         pairing::join(c.root(), &code, " Laptop ", |p| seen.borrow_mut().push(p)),
     );
     allowed.unwrap();
-    let c1 = c.adopt_joined(joined.unwrap()).unwrap();
+    let c1 = c.take_in(joined.unwrap()).unwrap();
     let seen = seen.into_inner();
     assert_eq!(seen[0], Progress::Asked);
     assert!(matches!(seen.last(), Some(Progress::Copied { done, total }) if done == total && *total > 0));
@@ -334,6 +337,8 @@ async fn a_new_device_has_everything() {
     assert!(c1.settings().unwrap() == s);
     assert_eq!(find(c1, "before pairing").unwrap().body_text.trim(), "text of before pairing");
     assert_ne!(c1.key().to_hex(), alice(&mut t.a).key().to_hex());
+    assert_eq!(number(c1, "SELECT count(*) FROM outbox"), 0);
+    assert_eq!(find(c1, "waiting").unwrap().state, MessageState::Sent);
     // It says that it holds what the server has: nobody need wait for it.
     let acks = format!("SELECT count(*) FROM ops WHERE kind='server.ack' AND device='{on_c}'");
     assert!(number(c1, &acks) > 0);

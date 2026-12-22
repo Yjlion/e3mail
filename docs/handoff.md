@@ -2302,6 +2302,49 @@ Android. All tests run over loopback with the relay off. The five minutes
 before changes are mailed are not waited for in a test, only what happens
 then. `scripts/p2p-e2e.py` comes with the CLI (phase 7).
 
+## The Rust rewrite: backups (2026-12-22)
+
+The last part of phase 6: `crates/e3core/src/backup` (the format and the
+places) and `engine/backups.rs` (setting up, daily, restoring). ADR 0020's
+amendment of today has the format and what is different.
+
+As before, reading the C++ turned up faults. None was reproduced, and the C++
+is unchanged:
+
+- An object that was damaged at the place was "there already" for every later
+  backup, so none of them could ever be read back again.
+- One lost message made a whole backup impossible to restore.
+- A new refresh token for OneDrive or Google Drive was dropped, so backups
+  would stop once the old one ran out.
+- Mail waiting to be sent was copied with the account, by pairing and by
+  restoring, and both devices then sent it. The Rust pairing had the same
+  fault until now.
+- A device whose key file had been replaced or removed went on backing up what
+  no passphrase would open.
+
+What it taught:
+
+- **Reading the key again after writing it does not settle a race** between two
+  devices, it only makes it shorter. That was the first version here, with a
+  test that said "notices" and did not look. Now every backup checks.
+- **Some checks could not fail.** A hash over the whole database, when each
+  piece is sealed and checked by itself, and a rule for the newest snapshot
+  that the daily rule covers. Breaking them changed nothing, so they are gone.
+  The check of a blob's name against its content is also covered by the seal;
+  it stays, as it costs little and guards against our own mistakes.
+- **`atmoz/sftp` hung** in this container: with no `/proc` in its chroot, sshd
+  closes every descriptor there could be, a billion here. OpenSSH's own client
+  hung as well. The compose file limits them now.
+
+Verified: all places against fakes, SFTP against a local OpenSSH with keys,
+and, by hand with `E3MAIL_TEST_DESTINATIONS`, WebDAV (rclone), S3 (versitygw)
+and SFTP with a password (`atmoz/sftp`). Each mechanism was broken once on
+purpose. One change still goes unnoticed: leaving a snapshot in place after it
+failed its check.
+
+Not tried: the real Google Drive, OneDrive or AWS; a large mailbox; the daily
+timer over a real day. `scripts/backup-e2e.py` comes with the CLI (phase 7).
+
 ## Next
 
 1. Release v0.2.2 to internal testers in Play Console (it is a draft

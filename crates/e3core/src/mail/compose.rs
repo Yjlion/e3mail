@@ -453,6 +453,14 @@ pub fn due(conn: &Connection) -> Result<Vec<Outgoing>> {
     Ok(rows.collect::<Result<_, _>>()?)
 }
 
+/// For a copy of a mailbox: what was waiting to be sent when it was made is
+/// for the device it was made on to send. Here it is in `state` instead.
+pub(crate) fn let_go(conn: &Connection, state: MessageState) -> Result<()> {
+    conn.execute("UPDATE messages SET state=?1 WHERE state=?2", (state, MessageState::Pending))?;
+    conn.execute("DELETE FROM outbox", [])?;
+    Ok(())
+}
+
 /// `refused` are the recipients the server would not take.
 pub fn mark_sent(w: &Write<'_>, o: &Outgoing, refused: &[String]) -> Result<()> {
     w.run("DELETE FROM outbox WHERE id=?1", [o.id])?;

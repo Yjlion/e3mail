@@ -4,6 +4,7 @@
 mod account;
 pub mod at_rest;
 pub mod autoconfig;
+pub mod backups;
 mod devices;
 mod disk;
 mod events;
@@ -16,8 +17,10 @@ mod worker;
 
 use std::io::{ErrorKind, Write as _};
 use std::path::{Path, PathBuf};
+use std::time::{Duration, SystemTime};
 
 use serde::{Deserialize, Serialize};
+use tempfile::TempDir;
 use tokio::runtime::Handle;
 use tokio::sync::broadcast;
 
@@ -29,8 +32,6 @@ pub use events::{Event, State, Status};
 pub use secrets::{Secret, SecretStore, Secrets, Vault};
 pub use settings::{Auth, Endpoint, Incoming, Settings, Side, check};
 pub use worker::{Error as WorkerError, Pass, Round};
-
-use pairing::Joined;
 
 use crate::mail;
 use crate::mime::headers::normalize_addr;
@@ -61,6 +62,46 @@ fn io(path: &Path) -> impl FnOnce(std::io::Error) -> Error {
 
 const LIST: &str = "accounts.json";
 
+/// An account that was put together beside the others, for
+/// `Engine::take_in`. Dropped, it is deleted.
+pub struct Staged {
+    _work: TempDir,
+    dir: PathBuf,
+    secrets: Vec<(Secret, String)>,
+}
+
+impl Staged {
+    fn new(root: &Path, prefix: &str) -> std::io::Result<Self> {
+        let work = tempfile::Builder::new().prefix(prefix).tempdir_in(root)?;
+        let dir = work.path().join("account");
+        std::fs::create_dir(&dir)?;
+        Ok(Self { _work: work, dir, secrets: Vec::new() })
+    }
+
+    fn dir(&self) -> &Path {
+        &self.dir
+    }
+
+    /// As `Vault::shared` gave them on the other device.
+    fn with_secrets(self, shared: &[(String, String)]) -> Self {
+        Self { secrets: secrets::received(shared), ..self }
+    }
+}
+
+/// Removes what a crash left of copies being made: they start with these. One
+/// that is still being made, by another process, is younger.
+fn sweep(dir: &Path) {
+    const LEFT: [&str; 4] = [".join-", ".pairing-", ".backup-", ".restore-"];
+    let old = SystemTime::now() - Duration::from_secs(24 * 3600);
+    for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+        let ours = e.file_name().to_str().is_some_and(|n| LEFT.iter().any(|l| n.starts_with(l)));
+        if ours && e.metadata().and_then(|m| m.modified()).is_ok_and(|t| t < old) {
+            tracing::info!("removing {}, left from a copy", e.path().display());
+            let _ = std::fs::remove_dir_all(e.path());
+        }
+    }
+}
+
 /// The accounts, as stored.
 #[derive(Default, Serialize, Deserialize)]
 struct List {
@@ -90,6 +131,7 @@ impl Engine {
     pub fn open(data_dir: &Path, at_rest: AtRest, rt: Handle) -> Result<Self> {
         let root = data_dir.join("accounts");
         std::fs::create_dir_all(&root).map_err(io(&root))?;
+        sweep(&root);
         let list = read_list(&root)?;
         let mut engine = Self {
             root,
@@ -216,11 +258,10 @@ impl Engine {
         })
     }
 
-    /// Takes in what `pairing::join` brought.
-    pub fn adopt_joined(&mut self, joined: Joined) -> Result<&mut Account> {
-        let (staged, secrets) = joined.parts();
-        let a = self.adopt(staged)?;
-        for (which, value) in secrets {
+    /// Takes in what `pairing::join` or `backups::restore` brought.
+    pub fn take_in(&mut self, staged: Staged) -> Result<&mut Account> {
+        let a = self.adopt(&staged.dir)?;
+        for (which, value) in &staged.secrets {
             a.vault().write(&a.mailbox.db, *which, value).map_err(|e| OpenError::Mail(e.into()))?;
         }
         Ok(a)

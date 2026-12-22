@@ -37,6 +37,8 @@ pub enum Event {
     Status(Status),
     /// Another device of the account came or went.
     Devices,
+    /// A backup began or ended, or where they go changed.
+    Backup,
 }
 
 #[derive(Debug, Clone)]

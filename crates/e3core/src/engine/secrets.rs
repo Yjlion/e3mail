@@ -123,6 +123,16 @@ impl Secret {
     }
 }
 
+/// Those that go with the account to a new device, as they are called there.
+const SHARED: [(Secret, &str); 3] =
+    [(Secret::IncomingPassword, "incoming"), (Secret::SmtpPassword, "smtp"), (Secret::OAuthRefresh, "oauth")];
+
+/// What `Vault::shared` gave, on the new device.
+pub(super) fn received(shared: &[(String, String)]) -> Vec<(Secret, String)> {
+    let one = |(s, name): &(Secret, &str)| Some((*s, shared.iter().find(|(n, _)| n == name)?.1.clone()));
+    SHARED.iter().filter_map(one).collect()
+}
+
 /// Where an account keeps its secrets.
 #[derive(Clone)]
 pub struct Vault {
@@ -162,6 +172,12 @@ impl Vault {
         }
         conn.execute("DELETE FROM config WHERE key=?1", [s.setting()])?;
         Ok(())
+    }
+
+    /// What another device of the account should have, too. Backups are each
+    /// device's own.
+    pub(super) fn shared(&self, conn: &Connection) -> Result<Vec<(String, String)>> {
+        SHARED.iter().map(|(s, name)| Ok(((*name).to_owned(), self.read(conn, *s)?))).collect()
     }
 
     /// For when there is no connection at hand.

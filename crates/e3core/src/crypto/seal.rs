@@ -104,7 +104,12 @@ pub fn open(key: &Key, sealed: &[u8], ad: &[u8]) -> Option<Vec<u8>> {
 }
 
 pub fn hmac(key: &Key, data: &[u8]) -> [u8; 32] {
-    let mut mac = <Hmac<Sha256> as hmac::KeyInit>::new_from_slice(key.as_bytes()).expect("HMAC takes any key length");
+    hmac_bytes(key.as_bytes(), data)
+}
+
+/// With a key of any length, as other protocols have it.
+pub fn hmac_bytes(key: &[u8], data: &[u8]) -> [u8; 32] {
+    let mut mac = <Hmac<Sha256> as hmac::KeyInit>::new_from_slice(key).expect("HMAC takes any key length");
     mac.update(data);
     mac.finalize().into_bytes().into()
 }
