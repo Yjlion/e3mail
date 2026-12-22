@@ -11,6 +11,17 @@ Both trees are complete and independent until the cutover. The sections
 called "The Rust rewrite: …" near the end say what each part taught. What is
 between here and there is about the C++ version.
 
+**First, before phase 8 (decided 2026-12-22): fix the key loss in the released
+C++ version**, on a branch of its own from `main`, not on `rust-rewrite`. When
+a mail's `Autocrypt` header carries the account's own public key,
+`Keyring::store` (`src/core/mail/Keyring.cpp`) writes a public-only export
+over the stored secret key, and it is gone at the next start. This was found
+by reading: begin with a failing test in `tests/tst_engine.cpp` that receives
+such a mail, opens the account again and decrypts. The Rust `keyring::store`
+and its test show the behaviour wanted. The C++ version's other ways to lose
+mail are in the sections on accounts and on backups below; whether to fix
+those too is not decided.
+
 **Decided, not to be asked again:** a parallel rewrite with one cutover (ADR
 0026), the QML views stay and are bound through cxx-qt (Slint was tried and
 dropped: no IME input in a rich-text editor), Sequoia (0027), no v0.4 data
@@ -60,11 +71,6 @@ scripts/e2e.py                                  # and the others, see each one's
    included.
 
 **Open besides that:**
-- **The released C++ version can lose a person's secret key** when a mail's
-  `Autocrypt` header carries their own public key ("The Rust rewrite: the
-  mail domain" below). Found by reading, not reproduced, not fixed. Whether
-  to fix it on `main` first was asked and is not answered yet. Its other ways
-  to lose mail are listed in the sections on accounts and on backups.
 - Android's DNS resolver, keyring and iroh's JNI context have to come from
   the app.
 - `cargo deny` for the licences is planned and not set up.
