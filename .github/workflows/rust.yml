@@ -46,7 +46,7 @@ jobs:
           E3MAIL_REQUIRE_GPG: ${{ matrix.require_gpg }}
       # Times are read and written in the reader's own zone. Windows does not
       # take its zone from TZ.
-      - run: cargo test -p e3core --lib --locked mail::
+      - run: "cargo test -p e3core --lib --locked mail::"
         if: runner.os != 'Windows'
         env:
           TZ: America/Los_Angeles
