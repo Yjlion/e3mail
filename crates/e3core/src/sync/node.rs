@@ -10,7 +10,7 @@
 use std::fmt;
 use std::time::Duration;
 
-use iroh::endpoint::{Connection, ConnectionError, ReadExactError, RecvStream, SendStream, presets};
+use iroh::endpoint::{BindOpts, Connection, ConnectionError, ReadExactError, RecvStream, SendStream, presets};
 use iroh::{Endpoint, EndpointAddr, EndpointId, RelayMap, RelayMode, RelayUrl, SecretKey};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
@@ -167,7 +167,9 @@ impl Node {
             builder = builder.clear_ip_transports();
         }
         for addr in addrs {
-            builder = builder.bind_addr(addr.as_str()).map_err(|e| start(&e))?;
+            // Not every machine has IPv6.
+            let opts = BindOpts::default().set_is_required(!addr.starts_with('['));
+            builder = builder.bind_addr_with_opts(addr.as_str(), opts).map_err(|e| start(&e))?;
         }
         Ok(Self(builder.bind().await.map_err(|e| start(&e))?))
     }

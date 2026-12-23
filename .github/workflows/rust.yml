@@ -8,6 +8,7 @@ on:
       - "crates/**"
       - "Cargo.*"
       - "rustfmt.toml"
+      - "deny.toml"
       - ".github/workflows/rust.yml"
 
 permissions:
@@ -52,3 +53,10 @@ jobs:
         if: runner.os != 'Windows'
         env:
           TZ: America/Los_Angeles
+
+  # Licences, known vulnerabilities, and where the crates come from.
+  deny:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: EmbarkStudios/cargo-deny-action@v2
