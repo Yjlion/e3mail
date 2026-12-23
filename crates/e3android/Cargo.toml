@@ -1,0 +1,17 @@
+[package]
+name = "e3android"
+description = "What the engine asks of Android: the Keystore and the certificates it trusts"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "0.22.5"
+# Without a provider: this crate then checks for Android without an NDK.
+rustls = { version = "0.23", default-features = false, features = ["std", "tls12"] }
+tracing = "0.1"

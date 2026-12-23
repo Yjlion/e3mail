@@ -49,7 +49,8 @@ use crate::sync::node::{self, Close, Node, Options, PAIR, Reach, Relay};
 pub const VALID: Duration = Duration::from_secs(10 * 60);
 /// For everything that no person has to answer.
 const ANSWER: Duration = Duration::from_secs(30);
-const PREFIX: &str = "E3PAIR2:";
+/// What every code starts with.
+pub const PREFIX: &str = "E3PAIR2:";
 const VERSION: u32 = 1;
 /// The name of the database on the wire; blobs go by their SHA-256.
 const DATABASE: &str = "db";

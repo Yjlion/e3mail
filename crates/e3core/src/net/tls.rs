@@ -188,7 +188,11 @@ pub struct Tls {
 impl Tls {
     pub fn new(trust: &Trust) -> Result<Self, rustls::Error> {
         let provider = Arc::new(rustls::crypto::aws_lc_rs::default_provider());
+        #[cfg(not(target_os = "android"))]
         let system = Arc::new(rustls_platform_verifier::Verifier::new(provider)?);
+        // Its Android half is in Kotlin, which nothing else here needs.
+        #[cfg(target_os = "android")]
+        let system = Arc::new(e3android::Verifier::new(provider));
         Self::with_verifier(trust, system)
     }
 

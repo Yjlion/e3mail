@@ -448,32 +448,23 @@ impl Ask for Internet {
         String::from_utf8(body).ok()
     }
 
-    #[cfg(not(target_os = "android"))]
     async fn resolve(&self, kind: Kind, name: String) -> Vec<Record> {
-        use hickory_resolver::TokioResolver;
-        use hickory_resolver::proto::rr::{RData, RecordType};
-        let Ok(resolver) = TokioResolver::builder_tokio().and_then(|b| b.build()) else { return Vec::new() };
+        use n0_dns_resolver::{DnsResolver, Record as Answer, RecordKind};
+        // The system's nameservers and no others: which provider someone has
+        // is no public resolver's business.
+        let resolver = DnsResolver::builder().use_system_config().build();
         let record = match kind {
-            Kind::Srv => RecordType::SRV,
-            Kind::Mx => RecordType::MX,
+            Kind::Srv => RecordKind::Srv,
+            Kind::Mx => RecordKind::Mx,
         };
         // The dot keeps the machine's search domains out of it.
-        let Ok(found) = resolver.lookup(format!("{name}."), record).await else { return Vec::new() };
-        let records = found.answers().iter().filter_map(|r| match &r.data {
-            RData::SRV(r) => {
-                Some(Record { target: r.target.to_utf8(), port: r.port, priority: r.priority, weight: r.weight })
-            }
-            RData::MX(r) => Some(Record { target: r.exchange.to_utf8(), port: 0, priority: r.preference, weight: 0 }),
+        let Ok(found) = resolver.lookup_record(format!("{name}."), record).await else { return Vec::new() };
+        let records = found.into_iter().filter_map(|r| match r {
+            Answer::Srv(r) => Some(Record { target: r.target, port: r.port, priority: r.priority, weight: r.weight }),
+            Answer::Mx(r) => Some(Record { target: r.exchange, port: 0, priority: r.preference, weight: 0 }),
             _ => None,
         });
         records.collect()
-    }
-
-    // Android does not say which resolver to use other than through the app
-    // (phase 9).
-    #[cfg(target_os = "android")]
-    async fn resolve(&self, _: Kind, _: String) -> Vec<Record> {
-        Vec::new()
     }
 }
 

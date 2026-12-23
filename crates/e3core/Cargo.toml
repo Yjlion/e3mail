@@ -27,6 +27,8 @@ iroh = { version = "1.7", default-features = false, features = ["fast-apple-data
 jiff = { version = "1.1.1", features = ["tzdb-bundle-always"] }
 memchr = "2.8.4"
 mime_guess = "2.0.5"
+# iroh's: SRV and MX, and it knows how to ask Android.
+n0-dns-resolver = "0.1.2"
 percent-encoding = "2.3"
 reqwest = { version = "0.13.5", default-features = false, features = ["http2", "rustls-no-provider"] }
 roxmltree = "0.21.3"
@@ -66,10 +68,11 @@ uuid = { version = "1", features = ["v4"] }
 x509-parser = "0.18.1"
 zeroize = { version = "1", features = ["serde"] }
 
-# On Android both need the app's context, so they come with the app (phase 9).
 [target.'cfg(not(target_os = "android"))'.dependencies]
-hickory-resolver = "0.26.4"
 keyring = "4.2"
+
+[target.'cfg(target_os = "android")'.dependencies]
+e3android = { path = "../e3android" }
 
 [dev-dependencies]
 e3-testsupport = { path = "../e3-testsupport" }

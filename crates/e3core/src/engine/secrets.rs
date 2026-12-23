@@ -37,7 +37,6 @@ impl Secrets {
     }
 
     /// The system's, unless E3MAIL_NO_KEYCHAIN is set.
-    #[cfg(not(target_os = "android"))]
     pub fn system() -> Self {
         if std::env::var_os("E3MAIL_NO_KEYCHAIN").is_some_and(|v| !v.is_empty()) {
             return Self::none();
@@ -61,6 +60,26 @@ impl Secrets {
     pub(super) fn remove(&self, name: &str) {
         if let Some(s) = &self.0 {
             s.remove(name);
+        }
+    }
+}
+
+#[cfg(target_os = "android")]
+mod system {
+    /// The Android Keystore.
+    pub struct Keyring;
+
+    impl super::SecretStore for Keyring {
+        fn write(&self, name: &str, value: &str) -> bool {
+            e3android::write_secret(name, value)
+        }
+
+        fn read(&self, name: &str) -> Option<String> {
+            e3android::read_secret(name)
+        }
+
+        fn remove(&self, name: &str) {
+            e3android::remove_secret(name);
         }
     }
 }
