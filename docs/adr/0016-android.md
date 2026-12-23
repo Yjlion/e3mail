@@ -184,3 +184,22 @@ permission must have it added there by hand.
 
 Android's own backup stays off. e3mail's encrypted backups (ADR 0020) work on
 Android, to every place but SFTP, which this build does not have yet.
+
+## Amendment — 2026-12-23: the Rust engine
+
+The app is the same one on the Rust engine (ADR 0026), so everything vcpkg
+built for Android is gone, and KDAB's OpenSSL with it: Qt no longer does TLS.
+Backups to SFTP work there as everywhere.
+
+What the engine must ask Android goes through one Java class,
+`E3System.java`, called from `crates/e3android`:
+- **Secrets** are encrypted with an AES-GCM key that never leaves the Keystore,
+  and lie in the app's own preferences. The name is authenticated with each.
+- **Certificates** are judged by the system's trust manager, so what the person
+  or their administrator added or took away counts. rustls checks the host
+  name and that the server has the key. `rustls-platform-verifier` does the
+  same on the other systems; its Android half is a Kotlin library that Gradle
+  would fetch from elsewhere, for the one call we need. Unlike it, we do not
+  ask for the revocation of a certificate.
+- **Name servers** are asked for by Iroh's resolver, which the engine now uses
+  for everything, on every system.

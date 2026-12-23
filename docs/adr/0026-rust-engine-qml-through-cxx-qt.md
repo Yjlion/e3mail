@@ -35,3 +35,18 @@ apps) keep a Rust core under a mature UI rather than writing the UI in Rust.
 - The spike confirmed with Qt 6.8 and cxx-qt 0.10: Rust properties,
   invokables (camelCase in QML), signals queued from a worker thread, and a
   `QAbstractListModel` with named roles all work from QML.
+
+## Amendment — 2026-12-23: what stayed C++, and why
+
+- The crate is `e3qt`, without the dash: Corrosion and cxx-qt name targets,
+  headers and symbols after it.
+- **The notifier and its three backends, the language switch, the unlock
+  window and Android's background sync stay C++.** They need Qt and nothing of
+  the engine but a file or two, which `Device` (`src/app/controllers`) keeps.
+  Moving them would have meant a bridge for each, and new tests for old code.
+- What Rust needs of Qt that cxx-qt-lib does not have (translations, the
+  locale's formats, `content://` files, the editor's documents) is one C++
+  file, `crates/e3qt/cpp/Shim.cpp`.
+- lupdate does not read Rust. `scripts/rust-strings.py` lists the strings that
+  `tr!` marks in a generated C++ file, and a test fails when it is stale.
+- The engine logs with `tracing`; the app sends that to Qt's log.

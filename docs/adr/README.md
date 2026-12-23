@@ -20,7 +20,7 @@ that supersedes it, or a dated amendment block inside it, and add a row here.
 | [0013](0013-op-merge-rules.md) | How devices merge the op-log | Accepted, Phase 8; amended 2026-10-07 (address book), 2026-10-10 (signatures), 2026-10-11 (devices), 2026-10-21 (SecureJoin; trust, receipts, disappearing mail), 2026-11-04 (the calendar) |
 | [0014](0014-languages-icu-and-qt-linguist.md) | Languages: ICU for charsets and dates, Qt Linguist for the interface | Accepted; amended by 0030 |
 | [0015](0015-finding-server-settings.md) | Finding server settings: provider, ISPDB, Autodiscover, DNS, guess | Accepted |
-| [0016](0016-android.md) | Android: the same app, one pane at a time, only while it runs | Accepted; amended 2026-10-08 (release signing), 2026-10-12 (Google Play, with a correction), 2026-10-14 (the tag is the version), 2026-10-16 (the camera), 2026-10-17 (backups); sync while not in front superseded by 0018 |
+| [0016](0016-android.md) | Android: the same app, one pane at a time, only while it runs | Accepted; amended 2026-10-08 (release signing), 2026-10-12 (Google Play, with a correction), 2026-10-14 (the tag is the version), 2026-10-16 (the camera), 2026-10-17 (backups), 2026-12-23 (the Rust engine); sync while not in front superseded by 0018 |
 | [0017](0017-certificate-pinning.md) | Self-signed servers: pin one certificate, after showing it | Accepted |
 | [0018](0018-background-sync-on-android.md) | Android: background sync through a foreground service, if asked | Accepted |
 | [0019](0019-oauth-for-google-and-microsoft.md) | OAuth 2 for Google and Microsoft | Accepted |
@@ -30,7 +30,7 @@ that supersedes it, or a dated amendment block inside it, and add a row here.
 | [0023](0023-encryption-at-rest.md) | Encryption at rest: the database and blobs, under a per-account key | Accepted |
 | [0024](0024-structured-email.md) | Structured email: shown as text, with buttons only for the trusted and signed | Accepted; amended 2026-11-04 (sent with invitations; add to calendar) |
 | [0025](0025-local-calendar-and-invitations-by-mail.md) | A local calendar, with meetings arranged by mail | Accepted; amended 2026-11-10 (the week and the day as hours; dragging) |
-| [0026](0026-rust-engine-qml-through-cxx-qt.md) | The engine moves to Rust; the QML views stay, bound through cxx-qt | Accepted |
+| [0026](0026-rust-engine-qml-through-cxx-qt.md) | The engine moves to Rust; the QML views stay, bound through cxx-qt | Accepted; amended 2026-12-23 (what stayed C++) |
 | [0027](0027-openpgp-through-sequoia.md) | OpenPGP through Sequoia, in the RFC 4880 profile | Accepted |
 | [0028](0028-clean-break-formats.md) | The Rust version is a clean break in formats | Accepted |
 | [0029](0029-async-protocol-code-on-tokio.md) | Protocol code reads linearly as async functions on tokio | Accepted |
