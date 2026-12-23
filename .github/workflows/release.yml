@@ -249,7 +249,7 @@ jobs:
           ks="$RUNNER_TEMP/upload.keystore"
           base64 -d <<< "$UPLOAD_KEYSTORE_BASE64" > "$ks"
           mkdir -p play
-          aab=play/e3mail-${{ github.ref_name }}.aab
+          aab=play/e3mail-${GITHUB_REF_NAME//\//-}.aab
           cp "$(find build/${{ matrix.preset }} -path '*/outputs/bundle/release/*.aab' | head -1)" "$aab"
           jarsigner -keystore "$ks" -storepass "$UPLOAD_KEYSTORE_PASS" -keypass "${UPLOAD_KEY_PASS:-$UPLOAD_KEYSTORE_PASS}" \
               -sigalg SHA256withRSA -digestalg SHA-256 "$aab" "$UPLOAD_KEY_ALIAS"
