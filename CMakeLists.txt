@@ -35,11 +35,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 option(E3MAIL_BUILD_APP "Build the QML desktop application" ON)
 option(E3MAIL_BUILD_CLI "Build the headless e3mail-cli" ON)
 option(E3MAIL_BUILD_TESTS "Build the test suite" ON)
-# The C++ engine that crates/e3core replaces, and its tests: here until the
-# cutover, and no part of the app.
-option(E3MAIL_BUILD_LEGACY "Build the C++ engine and its tests" OFF)
 option(E3MAIL_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" OFF)
-option(E3MAIL_P2P "Sync devices over Iroh, in the C++ engine" ON)
 option(E3MAIL_CAMERA "Scan pairing QR codes with a camera (Qt Multimedia, zxing-cpp)" ON)
 # OAuth 2 client IDs (ADR 0019), taken from the environment of the first
 # configure (the release workflow's secrets) unless given. Without one, that
@@ -52,9 +48,6 @@ set(E3MAIL_OAUTH_MICROSOFT_ID "$ENV{E3MAIL_OAUTH_MICROSOFT_ID}" CACHE STRING "Mi
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 
 set(E3MAIL_QT_COMPONENTS Core)
-if(E3MAIL_BUILD_LEGACY)
-    list(APPEND E3MAIL_QT_COMPONENTS Network Concurrent NetworkAuth)
-endif()
 if(E3MAIL_BUILD_APP)
     list(APPEND E3MAIL_QT_COMPONENTS Gui Network Qml Quick QuickControls2 Svg LinguistTools)
     # Notifications: the freedesktop service over D-Bus on Linux, Android's
@@ -82,54 +75,13 @@ qt_standard_project_setup(REQUIRES 6.8
     I18N_SOURCE_LANGUAGE en
     I18N_TRANSLATED_LANGUAGES de fr es zh_CN ja ru pl ar he yi)
 
-if(E3MAIL_BUILD_LEGACY)
-    include(E3mailRnp)
-    # Charsets (every one ICU knows, whatever the Qt build) and locale-aware date
-    # patterns. See ADR 0014.
-    find_package(ICU 60 REQUIRED COMPONENTS uc i18n data)
-    # SQLite with encryption, built here (ADR 0023).
-    include(E3mailSqlite)
-    find_package(Qt6Keychain CONFIG QUIET)
-    # Backups to SFTP (ADR 0020) through libssh, where it is found.
-    option(E3MAIL_SFTP "Back up to SFTP servers (libssh)" ON)
-    # Not on Android yet: vcpkg's libssh links an OpenSSL of its own beside the
-    # one Qt loads there (ADR 0020).
-    if(ANDROID)
-        set(E3MAIL_SFTP OFF)
-    endif()
-    if(E3MAIL_SFTP)
-        find_package(libssh CONFIG QUIET)
-        if(TARGET ssh)
-            set(E3MAIL_LIBSSH_TARGET ssh)
-        else()
-            find_package(PkgConfig QUIET)
-            if(PKG_CONFIG_FOUND)
-                pkg_check_modules(E3_LIBSSH IMPORTED_TARGET libssh)
-            endif()
-            if(E3_LIBSSH_FOUND)
-                set(E3MAIL_LIBSSH_TARGET PkgConfig::E3_LIBSSH)
-            else()
-                message(WARNING "libssh not found: building without backups to SFTP (E3MAIL_SFTP).")
-                set(E3MAIL_SFTP OFF)
-            endif()
-        endif()
-    endif()
-endif()
-
 include(GNUInstallDirs)
 include(E3mailCompilerFlags)
 include(E3mailRust)
-if(E3MAIL_BUILD_LEGACY AND E3MAIL_P2P)
-    include(E3mailP2p)
-endif()
 if(E3MAIL_CAMERA)
     include(E3mailZxing)
 endif()
 
-if(E3MAIL_BUILD_LEGACY)
-    add_subdirectory(src/core)
-    add_subdirectory(src/oauthflow)
-endif()
 if(E3MAIL_BUILD_APP)
     add_subdirectory(src/app)
 endif()

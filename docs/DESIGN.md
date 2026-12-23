@@ -9,27 +9,32 @@ effort working around the engine being a chat engine: messages belonged to
 chats, not recipient sets, there was no Cc, and no way to receive anything but
 IMAP.
 
-e3mail keeps the ideas and writes the engine for email from the start, in C++
-on Qt, so that one toolkit carries it to Linux, Windows and macOS the way VLC
-does. Owning the transport also means POP3 support, which a download-and-delete
+e3mail keeps the ideas and writes the engine for email from the start: first
+in C++ on Qt, and since v0.5 in Rust under the same Qt app
+([ADR 0026](adr/0026-rust-engine-qml-through-cxx-qt.md)). Owning the transport also means POP3 support, which a download-and-delete
 mailbox suits naturally.
 
 ## Architecture
 
 ```
-src/core/      libe3core: the whole engine. QtCore + QtNetwork, no GUI.
-  util/        data directory and portable mode, hybrid logical clock, logging
-  store/       SQLite wrapper, migrations, config, content-addressed blobs, op-log
-  mime/        parsing and building (RFC 2045-2049, 2047, 2231, 5322), HTML sanitizer
-  net/         SMTP, IMAP, POP3 over one event-loop-backed socket class
-  crypto/      RNP wrapper, Autocrypt headers
-  mail/        ingest, compose, policy, threading, tags, search, contacts, calendar (iCalendar, iTIP), housekeeping
-  engine/      Account, AccountManager, MailWorker, SecretStore, Autoconfig
-src/app/       the QML desktop app (controllers, models, qml/)
-src/cli/       e3mail-cli, a headless driver for the same engine
-tests/         Qt Test suites, the fake mail system, the fixture generator
-server/compose Postfix + Dovecot test server (IMAP and POP3, TLS)
-packaging/     desktop file, icons, AppImage script
+crates/e3core/        the whole engine, without Qt
+  util/               data directory and portable mode, hybrid logical clock
+  store/              SQLCipher, migrations, config, sealed blobs, op-log
+  mime/               parsing and building, HTML sanitizer
+  net/                SMTP, IMAP, POP3, TLS with pinning, OAuth
+  crypto/             OpenPGP on Sequoia, Autocrypt headers, sealing
+  mail/               ingest, compose, policy, threading, tags, search, contacts, calendar, housekeeping
+  sync/               replaying ops, the session between devices, Iroh
+  backup/             the format, and the places it can go
+  engine/             accounts, mail worker, devices, pairing, secrets, finding server settings
+crates/e3-cli/        e3mail-cli, a headless driver for the same engine
+crates/e3qt/          what the QML sees: cxx-qt objects, and words for what the engine reports
+crates/e3android/     what the engine asks of Android
+crates/e3-testsupport/ the fake mail, OAuth and cloud servers
+src/app/              the QML app, and the C++ that only Qt needs
+tests/                Qt Test suites for that C++ and QML
+server/compose        Postfix + Dovecot test server (IMAP and POP3, TLS)
+packaging/            desktop file, icons, AppImage script, Android's Java
 ```
 
 The engine is a library with no GUI dependency. The app, the CLI and the tests
@@ -39,19 +44,20 @@ test reached, and twice shipped with that path broken.
 
 ### Threads
 
-Each account has a **worker thread** with its own database connection and its
-own RNP keyring. It sends the outbox, fetches (IMAP IDLE, or POP3 polling),
-applies server retention and runs housekeeping. The UI thread has a second
-connection and keyring for reading and composing. They meet in SQLite (WAL
-mode) and in queued Qt signals. Keys live in the database and are loaded into
-each keyring on demand.
+Each account has a **task on tokio's runtime** ([ADR 0029](adr/0029-async-protocol-code-on-tokio.md))
+with its own database connection and keyring. It sends the outbox, fetches
+(IMAP IDLE, or POP3 polling), applies server retention and runs housekeeping.
+The engine itself lives on the UI thread, with a second connection for reading
+and composing. They meet in SQLite (WAL mode) and in the engine's events, which
+`crates/e3qt` turns into signals through Qt's event queue. Keys live in the
+database and are loaded into each keyring on demand.
 
 ### The data model
 
 Messages are email-native: each has its own recipient set (To, Cc and Bcc,
 with Bcc never written to a header), its own subject, and a thread derived from
 `References` and `In-Reply-To`, never from the subject. See
-`src/core/store/Schema.cpp`; every table is commented.
+`crates/e3core/src/store/schema_001.sql`; every table is commented.
 
 System tags are not all stored. Inbox, Sent and Drafts are *derived* from
 direction, state and the absence of other tags. Archive is a reserved label,
@@ -60,7 +66,7 @@ deadline. Every list view is one `SearchQuery`.
 
 ### Receive
 
-`mail::Ingest::process` takes one raw message to one stored message in one
+`mail::ingest::process` takes one raw message to one stored message in one
 transaction:
 
 1. Parse. If the message is PGP/MIME, decrypt it and let RFC 9788 protected
@@ -76,7 +82,7 @@ transaction:
 
 ### Send
 
-`mail::Compose::queue` evaluates the policy, renders the message (encrypting to
+`mail::compose::queue` evaluates the policy, renders the message (encrypting to
 every recipient and to ourselves, with an Autocrypt header outside and gossip
 inside), stores it as Pending and puts it in the outbox. Writing to someone
 makes them known, which releases any of their mail held in Unverified.
@@ -92,7 +98,7 @@ See [ADR 0004](adr/0004-all-or-nothing-encryption.md).
 
 There are two independent barriers between a message and the network:
 
-1. `mime::sanitizeHtml` re-emits a fixed set of tags and attributes. It drops
+1. `mime::html::sanitize_html` re-emits a fixed set of tags and attributes. It drops
    scripts, styles and every remote reference, and counts what it dropped so
    the reading pane can say so.
 2. The QML engine has a network manager (`src/app/NetworkBarrier.cpp`) that
@@ -110,13 +116,8 @@ state, trash, contacts, keys and verifications don't travel either.
 **Iroh for device-to-device transport**, plus rules that keep things correct
 when devices are never online together:
 
-1. **One small Rust crate, `src/p2p/` (`e3p2p`)**, wraps `iroh` behind a
-   narrow non-blocking C ABI (`e3p2p.h`, kept by hand), built from CMake with
-   Corrosion. Rust only moves framed bytes; protocol logic, blobs included,
-   stays in C++ behind a `DeviceTransport` interface. `iroh-blobs` was
-   planned and dropped (ADR 0010 amendment). Iroh's official C binding was
-   considered: it is itself a Rust crate built with cargo, so it does not
-   remove the Rust toolchain.
+1. **Iroh is linked into the engine** (`sync/node.rs`), which moves framed
+   messages over it. `iroh-blobs` was planned and dropped (ADR 0010 amendment).
 2. **A replicated op-log** (`ops` table, in the schema since migration 1):
    every user-visible change is recorded with a hybrid logical clock. Ops name
    messages by Message-ID, never by local row id. Merge is last-writer-wins
@@ -143,10 +144,10 @@ amendments, [ADR 0013](adr/0013-op-merge-rules.md)), and tried live against
 | P1 | Store: SQLite, migrations, blobs, raw-message retention, op-log | ✅ |
 | P2 | MIME: parse, build, encodings, sanitizer | ✅ |
 | P3 | Transport and accounts: SMTP, IMAP, POP3, autoconfig, worker, retention | ✅ |
-| P4 | Crypto: RNP, Autocrypt, PGP/MIME, protected headers, policy, padlock | ✅ |
+| P4 | Crypto: OpenPGP, Autocrypt, PGP/MIME, protected headers, policy, padlock | ✅ |
 | P5 | Organisation: threads, tags, search, Unverified, Trash, blocklist, importance | ✅ |
 | P6 | Desktop app (QML) | ✅ |
-| P7 | Packaging and CI: `.deb`, AppImage, NSIS, portable zip, `.dmg` | ✅ CI green on all three; release workflow not yet run |
+| P7 | Packaging and CI: `.deb`, AppImage, NSIS, portable zip, `.dmg` | ✅ built by CI; not tried on each system |
 | P8 | Multi-client over Iroh | ✅ transport, pairing (scanned), mailbox fallback, relay, Android in the background (2026-10-16) |
 | P9 | SecureJoin and QR (Delta Chat compatible) | ✅ setup-contact, older variant ([ADR 0021](adr/0021-securejoin.md)); tried against Delta Chat 2.64 |
 | P10 | Address book: details, phones, vCard import and export, CSV export | ✅ (categories not built) |
@@ -158,12 +159,15 @@ amendments, [ADR 0013](adr/0013-op-merge-rules.md)), and tried live against
 
 ## Verification
 
-- `ctest --preset dev`:
-  - unit tests for MIME, the sanitizer and the composer's whitelist;
-  - protocol tests against the fake mail system;
+- `cargo test --workspace`:
+  - unit tests for MIME, the sanitizer, the calendar and every format;
+  - protocol tests against servers in memory;
   - crypto round trips, including GnuPG decrypting and verifying our output;
-  - an engine test where real accounts exchange mail end to end;
-  - a smoke test that boots the real QML app offscreen.
+  - whole mailboxes and devices that write to and sync with each other;
+  - the objects the QML binds to, driven without QML.
+- `ctest --preset dev`: the app's C++ (the composer's whitelist, the network
+  barrier, notifications, QR codes), the calendar's grid, the translations, and
+  a boot of the real QML app offscreen, in four layouts.
 - `scripts/interop-pass.py` against `server/compose`: SecureJoin and encrypted
   mail both ways with Delta Chat's released core (`deltachat-rpc-server`).
 - `scripts/e2e.py` against `server/compose`: real TLS (implicit and STARTTLS)

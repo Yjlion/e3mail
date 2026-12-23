@@ -1,13 +1,13 @@
 # e3mail
 
 An end-to-end encrypted email client with classic email functionality, built
-with Qt for Linux, Windows and macOS.
+with Rust and Qt for Linux, Windows, macOS and Android.
 
 e3mail is an email client built around end-to-end encryption (E2EE). Message
 content is never sent back to the server, not even drafts: the mail server
 only transports new mail, and standard protocols (IMAP, POP3 and SMTP) are used
-only to fetch and send messages. The engine is written in C++ on Qt, with
-OpenPGP from [RNP](https://www.rnpgp.org), and because it owns its own
+only to fetch and send messages. The engine is written in Rust, with
+OpenPGP from [Sequoia](https://sequoia-pgp.org), and because it owns its own
 transport it receives mail over **POP3 as well as IMAP**.
 
 > **How this was built.** Most of the code and documentation here was written by
@@ -65,7 +65,7 @@ after you have seen where it goes.
 
 ## Status
 
-**v0.1.0 — the MVP.** The engine and the desktop app work end to end, against
+**Prerelease.** The engine and the app work end to end, against
 an in-process mail server in the tests and against real Postfix and Dovecot
 over TLS in [`scripts/e2e.py`](scripts/e2e.py).
 
@@ -80,7 +80,7 @@ over TLS in [`scripts/e2e.py`](scripts/e2e.py).
 | Desktop app: list, threaded reading, composer, setup, contacts, settings | ✅ |
 | Several accounts in one window, all fetching | ✅ |
 | CI builds and tests on Linux, Windows and macOS | ✅ |
-| `.deb`, AppImage, Windows installer + portable zip, macOS `.dmg` | ⏳ release workflow not yet run; AppImage built locally |
+| `.deb`, AppImage, Windows installer + portable zip, macOS `.dmg` | ⏳ built by CI, not yet installed and tried on each system |
 | Interop with GnuPG (our PGP/MIME decrypts and verifies) | ✅ |
 | Multi-device sync over Iroh, with a mailbox fallback | ✅ |
 | SecureJoin QR verification (Delta Chat compatible) | ✅ tried against Delta Chat 2.64 |
@@ -99,13 +99,11 @@ what is not.
 
 ## Build
 
-You need Qt 6.10 or newer (with Qt Linguist's tools), CMake 3.21+, a C++20
-compiler, ICU, and RNP with Botan (SQLite, with encryption, is fetched and built
-by CMake). On Arch, `pacman -S
-qt6-base qt6-declarative qt6-svg qt6-tools icu botan json-c`, then
-[`scripts/build-rnp.sh`](scripts/build-rnp.sh) for RNP. On Debian or Ubuntu
-add `libicu-dev` and use `librnp-dev`; on macOS, `brew install rnp icu4c` and
-set `ICU_ROOT=$(brew --prefix icu4c)`.
+You need Qt 6.10 or newer (with Qt Linguist's tools and Qt Multimedia), CMake
+3.21+, Ninja, a C++20 compiler, Rust from [rustup](https://rustup.rs), and
+Perl. On Arch, `pacman -S qt6-base qt6-declarative qt6-svg qt6-tools
+qt6-multimedia cmake ninja rustup`. Cargo fetches and builds the rest, about
+ten minutes the first time.
 
 The interface is in English, German, French, Spanish, Simplified Chinese,
 Japanese, Russian, Polish, Arabic, Hebrew and Yiddish. Everything but English
@@ -116,10 +114,12 @@ was translated by machine and awaits native review; see
 cmake --preset dev
 cmake --build --preset dev
 ctest --preset dev
+cargo test --workspace --exclude e3qt   # the engine's own tests
 ./build/dev/src/app/e3mail
 ```
 
-`e3mail-cli` drives the same engine from a terminal (`e3mail-cli --help`).
+`e3mail-cli` drives the same engine from a terminal (`e3mail-cli --help`), and
+`cargo build -p e3-cli` builds it without Qt.
 `--data-dir` points either program at another data directory. A `portable.txt`
 beside the executable keeps data in `data/` next to it.
 

@@ -3,87 +3,48 @@
 Updated with what each piece of work taught, not with what was planned. It is
 blunt about gaps on purpose; keep it that way.
 
-## Start here: the Rust rewrite, as it stands (2026-12-22)
+## Start here (2026-12-23)
 
-Branch `rust-rewrite`. The engine, its tests and the CLI are in Rust, under
-`crates/`; the app in `src/app` still runs on the C++ engine in `src/core`.
-Both trees are complete and independent until the cutover. The sections
-called "The Rust rewrite: …" near the end say what each part taught. What is
-between here and there is about the C++ version.
+**e3mail is the Rust engine under the QML app.** The C++ engine, its CLI and
+its tests are deleted; the tag `v0.4.2` or any commit before the cutover has
+them. The sections up to "Known gaps" are about the C++ version unless they
+speak of the app's QML, Android or the packages. What each part of the rewrite
+taught is in the sections called "The Rust rewrite: …" near the end; the last
+one covers the app, Android, the packages and the cutover.
 
-**The key loss in the released C++ version is fixed** in
-[#30](https://github.com/Yjlion/e3mail/pull/30), from `main`, not merged as of
-2026-12-22. A public key from a mail header no longer replaces our stored
-secret key; a test reproduced the loss first. Accounts it has already happened
-to are not repaired. A release with the fix is the person's to make. The C++
-version's other ways to lose mail are in the sections on accounts and on
-backups below; whether to fix those too is not decided. **So phase 8 is next.**
+**Decided, not to be asked again:** the QML views stay and are bound through
+cxx-qt (0026), Sequoia (0027), no v0.4 data and no syncing with C++ devices
+(0028), tokio (0029), and the engine returns typed results that the app puts
+into words (0030).
 
-**Decided, not to be asked again:** a parallel rewrite with one cutover (ADR
-0026), the QML views stay and are bound through cxx-qt (Slint was tried and
-dropped: no IME input in a rich-text editor), Sequoia (0027), no v0.4 data
-and no syncing with C++ devices (0028), tokio (0029), and the engine returns
-typed results that the app puts into words (0030).
-
-| Phase | State |
-|---|---|
-| 0 Spikes | done on Linux; cxx-qt on Android is still untried |
-| 1–5 Storage, MIME, OpenPGP, transports, mail | done |
-| 6 Accounts, device sync, backups | done |
-| 7 CLI | done; all live scripts pass |
-| 8 The app on Rust | **next** |
-| 9 Android | `scripts/android-*.sh` for the Rust engine |
-| 10 Packaging | `release.yml`, cpack, AppImage; drop RNP, Botan, json-c, libssh |
-| 11 Cutover | delete `src/core`, `src/cli`, `src/p2p`, the C++ tests and `build-rnp.sh`; update `CLAUDE.md`, `README`, `DESIGN.md`; release 0.5.0 |
-
-**Work on it:**
+**Work on it:** the commands are in [CLAUDE.md](../CLAUDE.md). For the live
+passes:
 
 ```sh
-cargo fmt --all && cargo clippy --workspace --all-targets -- -D warnings
-E3MAIL_REQUIRE_GPG=1 cargo test --workspace     # needs gpg
-cargo build -p e3-cli && (cd server/compose && docker compose up -d --build)
-scripts/e2e.py                                  # and the others, see each one's top
+cargo build -p e3-cli
+(cd server/compose && docker compose --profile backup up -d --build)
+scripts/e2e.py; scripts/p2p-e2e.py; scripts/backup-e2e.py
 ```
 
-**Phase 8, one step at a time:**
-1. `crates/e3-qt`: a cxx-qt static library in a QML module of its own, built
-   by CMake (see "cxx-qt through CMake" below). It owns the tokio runtime and
-   the `Engine`, and turns events from `Engine::subscribe` into signals
-   through `qt_thread().queue`.
-2. The objects keep the names, properties, signals and invokables of today,
-   so that the QML hardly changes: `MailApp` and `MessageListModel` first,
-   then `Composer`, `SetupController`, `BackupController`, `Notifier`,
-   `UnlockGate`, `Languages`. The headers in `src/app/controllers` and
-   `src/app/models` are the contract.
-3. Text for every typed error and status, and an `impl Words`, through
-   `QCoreApplication::translate`, so that it stays in the `.ts` files. The CLI's
-   `english.rs` shows what there is to say. Dates, times and the order of
-   signature names follow the person's locale here, not in the engine.
-4. What stays C++: the image providers, `NetworkBarrier`, `SourceHighlighter`,
-   `RichText`, `TextFormatter`, `SignatureRange`, `QrScanner`. The second
-   barrier (ADR 0009) must stay in place.
-5. `crates/e3-fixtures` in place of `make_fixtures.cpp`, for the screenshots.
-6. Keep the tests `app_smoke*`, timegrid, formatting, richtext, notifier,
-   qrscan and `translations`. Look at the screenshots, Arabic and `phone-*`
-   included.
+**For the person to do:**
+- Release 0.5.0, when it should be. [RELEASE-0.5.0.md](RELEASE-0.5.0.md) is a
+  draft of the notes. Accounts of v0.4 must be set up again.
+- Decide about [#30](https://github.com/Yjlion/e3mail/pull/30), which fixes the
+  loss of our own key in the released C++ version, from `main`. It matters only
+  if there is to be another release of that version.
 
-**Open besides that:**
-- **CI for Rust** (`rust.yml`) first ran on 2026-12-22. Linux passed; macOS
-  and Windows built and failed one test each. macOS gives "not trusted" as a
-  bare number, which was shown as such and is now read as an unknown issuer;
-  on Windows only the test was wrong. All three pass since `dca073c`.
-- **The macOS jobs are optional** in `ci.yml` and `rust.yml`: a failure there
-  does not fail the run, so look at the job itself. GitHub had no macOS runner
-  for the C++ job on this branch, so that one is still unchecked here; the
-  C++ jobs for Linux, Windows and Android passed.
-- `devices_come_and_go` failed once on CI, by chance: two devices paired in
-  the same millisecond are listed by id. The test waits a moment now.
-- Android's DNS resolver, keyring and iroh's JNI context have to come from
-  the app.
-- `cargo deny` for the licences is planned and not set up.
-- Never tried: a real keyring, real Google, Microsoft or AWS accounts, two
-  real machines, a large mailbox. Sequoia's Rust backend is marked
-  experimental upstream.
+**Never tried:** a real phone, a real keyring (macOS, Windows, Secret
+Service, Android's Keystore beyond the emulator's boot), real Google, Microsoft
+or AWS accounts, two real machines, a large mailbox, typing with an input
+method on a real display, and installing the packages.
+
+**Known weaknesses:**
+- Sequoia's Rust backend is marked experimental upstream. Two timing
+  advisories concern what it is built on (`rsa`, `crypto-bigint`), not what our
+  own keys use; `deny.toml` says why they are passed over. Look again
+  before letting people import keys of their own.
+- **The macOS jobs are optional** in `ci.yml`, as GitHub is at times short of
+  runners: a failure there does not fail the run, so look at the job itself.
 
 ## State (v0.1.0, 2026-10-05)
 
@@ -2484,6 +2445,49 @@ thread arrived. For phase 8:
 
 Not tried: Android, Windows and macOS.
 
+## The Rust rewrite: the app, Android, and the cutover (2026-12-23)
+
+Phases 8 to 11. `crates/e3qt` has the objects the QML binds to; what stayed
+C++, and why, is in ADR 0026's amendment, and Android in ADR 0016's.
+
+**Verified:** the screenshots of every view against those of the C++ version,
+side by side, Arabic, Hebrew and the phone's included: they differ in dates and
+in the pairing code's prefix. The objects against servers in memory (setting
+up, writing, meetings, backups, the passphrase, pairing both ways). Live
+against `server/compose`: `e2e.py`, `p2p-e2e.py`, `backup-e2e.py` and
+`interop-pass.py` with Delta Chat 2.64.0.
+On CI: every suite on Linux and Windows, the engine's on macOS, both APKs, and
+the app booting in the emulator. The release workflow, run by hand as 0.5.0,
+built every package; none has been installed or opened.
+
+What it taught:
+
+- **Never emit a signal while the engine is borrowed.** QML answers a signal at
+  once, by reading a property, which borrows the engine again. The rule is in
+  `session.rs`, and its functions are shaped by it.
+- **ICU4X 2.4 cannot format date ranges in most languages**: its patterns name
+  months it did not load. That is a panic in a debug build and garbage in a
+  release. `locale.rs` cuts them out of two formatted dates instead.
+- **A fixed port for device sync needed IPv6.** On a machine without it the
+  devices did not start. Found by `p2p-e2e.py` in a container that has none.
+- **The network barrier had no test.** It has one now, which also shows that
+  without the barrier the same page does reach the server. And a `file:` URL
+  that names a host was let through, which Windows would fetch from that host.
+- **The engine's log went nowhere in the app** until it was sent to Qt's.
+- The C++ suites were compared with the Rust ones, case by case, before they
+  were deleted. One was missing: a disappearing message that was read on
+  another device goes by that device's clock.
+
+**Building:**
+- cxx-qt-lib compiles its C++ again whenever CMake configures anew, for
+  minutes.
+- CMake's plain clang does not know Android's API level, and `Qt6::qmake` is
+  the desktop's when building for Android: `E3mailRust.cmake` replaces both.
+- Cargo compiles `crates/e3qt/cpp`, without the `/utf-8` CMake adds for Qt.
+  On Windows the bullet of a plain-text list came out garbled, and only the
+  Windows job saw it.
+- Under Git Bash, Git's own perl cannot configure OpenSSL (`release.yml`).
+
 ## Next
 
 1. Release v0.2.2 to internal testers in Play Console (it is a draft
@@ -2496,8 +2500,7 @@ Not tried: Android, Windows and macOS.
 4. Install each published package on its own platform. Pre-releases
    v0.1.1 to v0.1.5 are on GitHub (v0.1.5 with both APKs); v0.1.0 is still
    marked Latest.
-5. Report RNP's hidden-recipient limit upstream (see "SecureJoin" above),
-   and add Delta Chat's newer handshake once RNP has SEIPDv2 by default.
+5. Add Delta Chat's newer handshake, which needs SEIPDv2.
 6. Try notifications on a real Windows and macOS desktop, and import real
    vCard exports (Google, Apple, Thunderbird).
 7. Install v0.1.5's arm64 APK on a phone and try each export there

@@ -1,21 +1,16 @@
-# The app's C++, and its QML. The engine's tests are Rust's: cargo test.
+# The app's C++, and its QML. The engine's tests are Rust's (cargo test);
+# data/ is theirs.
 #
 # Each tst_<name>.cpp is one Qt Test executable registered with CTest.
 function(e3_add_test name)
     add_executable(tst_${name} tst_${name}.cpp ${ARGN})
     target_link_libraries(tst_${name} PRIVATE Qt6::Test)
-    target_compile_definitions(tst_${name} PRIVATE
-        E3_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data")
     set_target_properties(tst_${name} PROPERTIES AUTOMOC ON)
     e3mail_set_warnings(tst_${name})
     add_test(NAME ${name} COMMAND tst_${name})
     set_tests_properties(${name} PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_LOGGING_RULES=e3.*.info=false")
 endfunction()
-
-if(E3MAIL_BUILD_LEGACY)
-    include(legacy.cmake)
-endif()
 
 if(E3MAIL_BUILD_APP)
     # Every translation complete, with its placeholders intact.

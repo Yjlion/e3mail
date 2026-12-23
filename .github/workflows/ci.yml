@@ -15,13 +15,54 @@ concurrency:
   cancel-in-progress: true
 
 env:
+  CARGO_TERM_COLOR: always
   QT_VERSION: "6.10.3"
   # Add-on module: the camera for pairing codes.
   QT_MODULES: "qtmultimedia"
 
 jobs:
+  # The engine and its CLI, which need no Qt.
+  engine:
+    name: Engine, ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The GnuPG interop tests skip themselves without gpg, except here.
+          - { name: Linux, os: ubuntu-24.04, require_gpg: 1 }
+          - { name: Windows, os: windows-2022 }
+          - { name: macOS, os: macos-15, optional: true }
+    # GitHub is at times short of macOS runners, so macOS does not fail the run.
+    continue-on-error: ${{ matrix.optional || false }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all --check
+        if: runner.os == 'Linux'
+      - run: cargo clippy --workspace --exclude e3qt --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --exclude e3qt --locked
+        env:
+          E3MAIL_REQUIRE_GPG: ${{ matrix.require_gpg }}
+      # Times are read and written in the reader's own zone. Windows does not
+      # take its zone from TZ.
+      - run: "cargo test -p e3core --lib --locked mail::"
+        if: runner.os != 'Windows'
+        env:
+          TZ: America/Los_Angeles
+
+  # Licences, known vulnerabilities, and where the crates come from.
+  deny:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: EmbarkStudios/cargo-deny-action@v2
+
   build:
-    name: ${{ matrix.name }}
+    name: App, ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -88,7 +129,7 @@ jobs:
           exit 1
 
   # What the QML sees of the engine, driven without QML against servers in
-  # memory. rust.yml tests the rest of the workspace; this part needs Qt.
+  # memory. The engine job tests the rest of the workspace; this part needs Qt.
   qt-objects:
     name: Qt objects
     runs-on: ubuntu-24.04

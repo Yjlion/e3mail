@@ -57,9 +57,6 @@ compile_commands.json
 *.bak
 *.swp
 
-# vcpkg
-vcpkg_installed/
-
 # debug information files
 *.dwo
 
@@ -71,8 +68,5 @@ Testing/
 dist/
 *.AppImage
 
-# Rust (src/p2p): cargo run by hand builds here; CMake builds in build/
-/src/p2p/target/
-
-# Rust workspace (crates/)
+# cargo run by hand builds here; CMake builds in build/
 /target/
