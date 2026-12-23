@@ -17,22 +17,11 @@ function(e3mail_rust_linker crate)
         string(REPLACE "-" "_" triple "${triple}")
         corrosion_set_env_vars(${crate} "CARGO_TARGET_${triple}_LINKER=${CMAKE_LINKER}")
     endif()
-    # Android: compile and link through the NDK's clang wrappers for this
-    # target and API level, which Corrosion's plain clang lacks. The names
-    # with dashes win over the ones Corrosion sets.
+    # Android: link through the NDK's wrapper, too (see below).
     if(ANDROID)
-        get_filename_component(ndk_bin ${CMAKE_CXX_COMPILER} DIRECTORY)
-        string(REGEX REPLACE "^android-" "" api "${ANDROID_PLATFORM}")
-        set(clang ${ndk_bin}/${Rust_CARGO_TARGET}${api}-clang)
-        if(NOT EXISTS ${clang})
-            message(FATAL_ERROR "No NDK compiler at ${clang}; set Rust_CARGO_TARGET")
-        endif()
-        corrosion_set_linker(${crate} ${clang})
+        corrosion_set_linker(${crate} ${e3_clang})
         corrosion_set_env_vars(${crate}
-            "CC_${Rust_CARGO_TARGET}=${clang}"
-            "CXX_${Rust_CARGO_TARGET}=${clang}++"
-            "AR_${Rust_CARGO_TARGET}=${ndk_bin}/llvm-ar"
-            "RANLIB_${Rust_CARGO_TARGET}=${ndk_bin}/llvm-ranlib"
+            "RANLIB_${Rust_CARGO_TARGET}=${CMAKE_RANLIB}"
             "ANDROID_NDK_ROOT=${ANDROID_NDK_ROOT}")
     endif()
 endfunction()
@@ -69,12 +58,36 @@ if(E3MAIL_BUILD_APP)
     FetchContent_MakeAvailable(CxxQt)
     # The app is linked with Qt's release libraries on every platform.
     set(CXX_QT_SUPPRESS_MSVC_RUNTIME_WARNING ON)
+    set(e3_qmake)
+    if(ANDROID)
+        # Corrosion hands crates that build C and C++ the compiler CMake has,
+        # a plain clang that knows neither the target nor the API level. The
+        # NDK's wrappers do.
+        get_filename_component(e3_ndk_bin ${CMAKE_CXX_COMPILER} DIRECTORY)
+        string(REGEX REPLACE "^android-" "" e3_api "${ANDROID_PLATFORM}")
+        set(e3_clang ${e3_ndk_bin}/${Rust_CARGO_TARGET}${e3_api}-clang)
+        if(NOT EXISTS ${e3_clang})
+            message(FATAL_ERROR "No NDK compiler at ${e3_clang}; set Rust_CARGO_TARGET")
+        endif()
+        set(e3_plain_c "${CMAKE_C_COMPILER}")
+        set(e3_plain_cxx "${CMAKE_CXX_COMPILER}")
+        set(CMAKE_C_COMPILER ${e3_clang})
+        set(CMAKE_CXX_COMPILER ${e3_clang}++)
+        # The qmake target is the desktop Qt's; this one names Android's
+        # headers and libraries, and the desktop's tools.
+        set(e3_qmake QMAKE ${QT6_INSTALL_PREFIX}/bin/qmake)
+    endif()
     cxx_qt_import_crate(
         MANIFEST_PATH ${PROJECT_SOURCE_DIR}/Cargo.toml
         CRATES e3qt
         CRATE_TYPES staticlib
         LOCKED
+        ${e3_qmake}
         QT_MODULES Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick)
+    if(ANDROID)
+        set(CMAKE_C_COMPILER "${e3_plain_c}")
+        set(CMAKE_CXX_COMPILER "${e3_plain_cxx}")
+    endif()
     cxx_qt_import_qml_module(e3engine URI E3mail.Engine SOURCE_CRATE e3qt)
     # cxx-qt's generated headers do not pass our warnings.
     get_target_property(generated e3qt INTERFACE_INCLUDE_DIRECTORIES)
