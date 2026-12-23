@@ -79,8 +79,11 @@ jobs:
           # A suite that crashes loses its buffered output: run it function by function.
           failed=$(cut -d: -f2 build/ci/Testing/Temporary/LastTestsFailed.log 2>/dev/null)
           for t in $failed; do
-            exe=$(ls build/ci/tst_$t* build/ci/tests/tst_$t* 2>/dev/null | head -1)
-            [[ -n "$exe" ]] && scripts/ci-diagnose-tests.sh "$exe"
+            exe=$(ls build/ci/{,tests/}tst_$t{,.exe} 2>/dev/null | head -1 || true)
+            [[ -n "$exe" ]] || continue
+            echo "== $exe, all of it"
+            QT_QPA_PLATFORM=offscreen "$exe" || echo "exit code $?"
+            QT_QPA_PLATFORM=offscreen scripts/ci-diagnose-tests.sh "$exe"
           done
           exit 1
 
