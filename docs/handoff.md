@@ -2456,7 +2456,7 @@ in the pairing code's prefix. The objects against servers in memory (setting
 up, writing, meetings, backups, the passphrase, pairing both ways). Live
 against `server/compose`: `e2e.py`, `p2p-e2e.py`, `backup-e2e.py` and
 `interop-pass.py` with Delta Chat 2.64.0.
-On CI: every suite on Linux and Windows, the engine's on macOS, both APKs, and
+On CI: every suite on Linux, Windows and macOS, both APKs, and
 the app booting in the emulator. The release workflow, run by hand as 0.5.0,
 built every package; none has been installed or opened.
 
