@@ -306,6 +306,26 @@ fn the_last_change_wins_on_both() {
 }
 
 #[test]
+fn mail_read_elsewhere_disappears_by_that_clock() {
+    let mut d = Devices::new();
+    let raw = d.bob_writes("brief");
+    let id = d.fetch(A, "k", &raw).id.unwrap();
+    d.w.write(A, |w| Ok(w.run("UPDATE messages SET ephemeral_seconds=600 WHERE id=?1", [id])?));
+    let read_at = now_ms() - 100_000;
+    let read = Op {
+        device: "elsewhere".into(),
+        seq: 1,
+        hlc: read_at << 16,
+        kind: kind::READ_STATE.into(),
+        payload: payload! {"mid": d.mid(A, id), "read": true},
+    };
+    d.w.write(A, |w| apply(w, &[read]));
+    let mid = d.mid(A, id);
+    let m = d.msg(A, &mid);
+    assert_eq!((m.unread, m.expires_at), (false, Some(read_at + 600_000)));
+}
+
+#[test]
 fn ties_gaps_and_repeats() {
     let mut d = Devices::new();
     let op = |device: &str, seq, hlc, kind: &str| Op {

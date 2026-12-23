@@ -7,11 +7,17 @@ use e3core::mail::ical::PartStat;
 use e3core::mail::{SendEncryption, Tag};
 use e3core::net::Security;
 
+/// The release's, which the build says; the crate's own does not follow it.
+const VERSION: &str = match option_env!("E3MAIL_VERSION") {
+    Some(version) => version,
+    None => env!("CARGO_PKG_VERSION"),
+};
+
 /// e3mail without a screen. One command at a time, JSON on stdout, and an
 /// exit code other than 0 if something went wrong. Accounts guarded by a
 /// passphrase are opened with the one in E3MAIL_PASSPHRASE.
 #[derive(Parser)]
-#[command(name = "e3mail-cli", version)]
+#[command(name = "e3mail-cli", version = VERSION)]
 pub struct Cli {
     /// Where the accounts are kept
     #[arg(long, global = true, value_name = "DIR")]
