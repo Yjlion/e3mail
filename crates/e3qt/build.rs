@@ -14,5 +14,14 @@ fn main() {
             "cpp/Shim.cpp",
             "cpp/SignatureRange.cpp",
         ]);
+    // The sources are UTF-8. MSVC reads them in the machine's code page
+    // unless told, which CMake does for Qt's targets and nobody does here.
+    // SAFETY: it adds a compiler flag, and touches nothing cxx-qt has set.
+    #[allow(unsafe_code)]
+    let builder = unsafe {
+        builder.cc_builder(|cc| {
+            cc.flag_if_supported("/utf-8");
+        })
+    };
     builder.build();
 }
