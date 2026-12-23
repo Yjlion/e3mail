@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Regenerates screenshots/ from the fixture mailbox (tests/make_fixtures.cpp),
-# never from a real mailbox. Renders offscreen; needs a dev build.
+# Regenerates screenshots/ from the fixture mailbox (crates/e3-cli/examples/
+# fixtures.rs), never from a real mailbox. Renders offscreen; needs a dev build.
 #
 #   scripts/screenshots.sh [build-dir]
 set -euo pipefail
@@ -9,10 +9,14 @@ OUT=screenshots
 DATA=$(mktemp -d)
 EMPTY=$(mktemp -d)
 trap 'rm -rf "$DATA" "$EMPTY"' EXIT
+# The language and the way of writing dates of the pictures.
+export LC_ALL=en_US.UTF-8
 export QT_QPA_PLATFORM=offscreen E3MAIL_NO_KEYCHAIN=1 E3MAIL_DEVICE_NAME=Laptop QT_LOGGING_RULES="e3.*.info=false"
 APP="$BUILD/src/app/e3mail"
 mkdir -p "$OUT"
-"$BUILD/tests/e3mail-fixtures" "$DATA" >/dev/null
+cargo build -q -p e3-cli --bins --examples
+cargo run -q -p e3-cli --example fixtures -- "$DATA" >/dev/null
+CLI() { cargo run -q -p e3-cli --bin e3mail-cli -- --data-dir "$DATA" "$@" >/dev/null; }
 shot() { local name=$1; shift; "$APP" --data-dir "$DATA" --grab "$OUT/$name.png" "$@"; echo "$OUT/$name.png"; }
 shot inbox
 shot reading --open inbox:0
@@ -59,12 +63,12 @@ shot backups-ar --page backups --lang ar
 shot phone-backups --page backups --size 400x820
 # Set up, backed up once, into a folder.
 REPO=$(mktemp -d)
-"$BUILD/src/cli/e3mail-cli" --data-dir "$DATA" backup-setup --dest "{\"type\":\"folder\",\"path\":\"$REPO\"}" \
-    --passphrase "screenshot passphrase" >/dev/null
-"$BUILD/src/cli/e3mail-cli" --data-dir "$DATA" backup-now >/dev/null
+CLI backup-setup --dest "{\"type\":\"folder\",\"path\":\"$REPO\"}" \
+    --passphrase "screenshot passphrase"
+CLI backup-now
 shot backups-on --page backups
 shot phone-backups-on-ar --page backups --lang ar --size 400x820
-"$BUILD/src/cli/e3mail-cli" --data-dir "$DATA" backup-forget >/dev/null
+CLI backup-forget
 rm -rf "$REPO"
 shot pair-ar --page pair --lang ar
 shot verify-ar --page verify --lang ar
@@ -76,11 +80,11 @@ shot invite-ar --open inbox:5 --lang ar
 shot calendar-event-he --page calendar-event --lang he
 shot calendar-week-ar --page calendar-week --lang ar
 # Removed on another device while away.
-"$BUILD/src/cli/e3mail-cli" --data-dir "$DATA" config p2p_removed_by Desktop >/dev/null
+CLI config p2p_removed_by Desktop
 shot devices-removed --page devices
 shot devices-removed-ar --page devices --lang ar
 shot phone-devices-removed --page devices --size 400x820
-"$BUILD/src/cli/e3mail-cli" --data-dir "$DATA" config p2p_removed_by "" >/dev/null
+CLI config p2p_removed_by ""
 "$APP" --data-dir "$EMPTY" --grab "$OUT/first-run.png"; echo "$OUT/first-run.png"
 "$APP" --data-dir "$EMPTY" --grab "$OUT/join.png" --page join; echo "$OUT/join.png"
 # Reading the code with the camera; there is none offscreen, so the scan

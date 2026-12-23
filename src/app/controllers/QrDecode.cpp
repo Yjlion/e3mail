@@ -30,11 +30,6 @@ QString decode(const QImage &image)
     return {};
 }
 
-QString pairingCode(const QImage &image)
-{
-    return codeWithPrefix(image, {QStringLiteral("E3PAIR1:")});
-}
-
 QString codeWithPrefix(const QImage &image, const QStringList &prefixes)
 {
     const QString text = decode(image);

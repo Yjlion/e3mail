@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import E3mail
+import E3mail.Engine
 
 // Writes one signature: a name and formatted text, through the composer's
 // own editor, so it holds exactly what can be sent.

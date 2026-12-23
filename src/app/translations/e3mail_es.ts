@@ -45,6 +45,46 @@
         <source>Use a passphrase of at least 12 characters, or a recovery code.</source>
         <translation>Usa una frase de contraseña de al menos 12 caracteres, o un código de recuperación.</translation>
     </message>
+    <message>
+        <source>A backup is damaged: %1</source>
+        <translation>Una copia de seguridad está dañada: %1</translation>
+    </message>
+    <message>
+        <source>A backup is running already.</source>
+        <translation>Ya hay una copia de seguridad en curso.</translation>
+    </message>
+    <message>
+        <source>Backups are not set up.</source>
+        <translation>Las copias de seguridad no están configuradas.</translation>
+    </message>
+    <message>
+        <source>The address of the place is not valid.</source>
+        <translation>La dirección del lugar no es válida.</translation>
+    </message>
+    <message>
+        <source>The backups there are from another version of e3mail.</source>
+        <translation>Las copias de seguridad de ahí son de otra versión de e3mail.</translation>
+    </message>
+    <message>
+        <source>The place cannot be reached: %1</source>
+        <translation>No se puede acceder al lugar: %1</translation>
+    </message>
+    <message>
+        <source>The place refused the sign-in: %1</source>
+        <translation>El lugar rechazó el inicio de sesión: %1</translation>
+    </message>
+    <message>
+        <source>The place refused what the backup needs: %1</source>
+        <translation>El lugar rechazó lo que la copia de seguridad necesita: %1</translation>
+    </message>
+    <message>
+        <source>The server&apos;s key is not the one trusted: %1</source>
+        <translation>La clave del servidor no es la de confianza: %1</translation>
+    </message>
+    <message>
+        <source>There are no backups there.</source>
+        <translation>Ahí no hay copias de seguridad.</translation>
+    </message>
 </context>
 <context>
     <name>BackupForm</name>
@@ -821,6 +861,29 @@ Para: %4
     </message>
 </context>
 <context>
+    <name>Engine</name>
+    <message>
+        <source>Encryption failed: %1</source>
+        <translation>El cifrado falló: %1</translation>
+    </message>
+    <message>
+        <source>The mailbox could not be read or written: %1</source>
+        <translation>No se pudo leer o escribir el buzón: %1</translation>
+    </message>
+    <message>
+        <source>The system&apos;s keyring did not give this account&apos;s key.</source>
+        <translation>El llavero del sistema no entregó la clave de esta cuenta.</translation>
+    </message>
+    <message>
+        <source>This account is guarded by a passphrase that is not the one given.</source>
+        <translation>Esta cuenta está protegida con una frase de contraseña distinta de la indicada.</translation>
+    </message>
+    <message>
+        <source>This account&apos;s key is missing or damaged. It can be restored from a backup.</source>
+        <translation>La clave de esta cuenta falta o está dañada. Se puede restaurar desde una copia de seguridad.</translation>
+    </message>
+</context>
+<context>
     <name>EventDialog</name>
     <message>
         <source>Edit event</source>
@@ -1378,10 +1441,6 @@ Para: %4
         <translation>No se pudo guardar el adjunto.</translation>
     </message>
     <message>
-        <source>Could not add the event.</source>
-        <translation>No se pudo añadir el evento.</translation>
-    </message>
-    <message>
         <source>Added to the calendar.</source>
         <translation>Añadido al calendario.</translation>
     </message>
@@ -1516,6 +1575,14 @@ Para: %4
     <message>
         <source>Could not write %1.</source>
         <translation>No se pudo escribir %1.</translation>
+    </message>
+    <message>
+        <source>An account could not be opened: %1</source>
+        <translation>No se pudo abrir una cuenta: %1</translation>
+    </message>
+    <message>
+        <source>The account&apos;s files could not all be removed: %1</source>
+        <translation>No se pudieron eliminar todos los archivos de la cuenta: %1</translation>
     </message>
 </context>
 <context>
@@ -1755,6 +1822,89 @@ Para: %4
     <message>
         <source>attachment</source>
         <translation>adjunto</translation>
+    </message>
+</context>
+<context>
+    <name>Net</name>
+    <message>
+        <source>%1 cannot be reached: %2</source>
+        <translation>No se puede acceder a %1: %2</translation>
+    </message>
+    <message>
+        <source>%1 closed the connection.</source>
+        <translation>%1 cerró la conexión.</translation>
+    </message>
+    <message>
+        <source>%1 does not answer.</source>
+        <translation>%1 no responde.</translation>
+    </message>
+    <message>
+        <source>Incoming mail: %1</source>
+        <translation>Correo entrante: %1</translation>
+    </message>
+    <message>
+        <source>It has expired.</source>
+        <translation>Ha caducado.</translation>
+    </message>
+    <message>
+        <source>It is for another server.</source>
+        <translation>Es para otro servidor.</translation>
+    </message>
+    <message>
+        <source>It is not signed by an authority this device knows.</source>
+        <translation>No está firmado por una autoridad que este dispositivo conozca.</translation>
+    </message>
+    <message>
+        <source>It is not valid yet.</source>
+        <translation>Todavía no es válido.</translation>
+    </message>
+    <message>
+        <source>It was revoked.</source>
+        <translation>Fue revocado.</translation>
+    </message>
+    <message>
+        <source>Outgoing mail: %1</source>
+        <translation>Correo saliente: %1</translation>
+    </message>
+    <message>
+        <source>The certificate of %1 is not the one you trusted.</source>
+        <translation>El certificado de %1 no es el que aceptaste.</translation>
+    </message>
+    <message>
+        <source>The certificate of %1 is not trusted.</source>
+        <translation>El certificado de %1 no es de confianza.</translation>
+    </message>
+    <message>
+        <source>The message is too large.</source>
+        <translation>El mensaje es demasiado grande.</translation>
+    </message>
+    <message>
+        <source>The name or the password has characters that cannot be sent.</source>
+        <translation>El nombre o la contraseña tiene caracteres que no se pueden enviar.</translation>
+    </message>
+    <message>
+        <source>The server does not offer %1.</source>
+        <translation>El servidor no ofrece %1.</translation>
+    </message>
+    <message>
+        <source>The server does not speak %1. It answered: %2</source>
+        <translation>El servidor no habla %1. Respondió: %2</translation>
+    </message>
+    <message>
+        <source>The server refused %1: %2</source>
+        <translation>El servidor rechazó %1: %2</translation>
+    </message>
+    <message>
+        <source>The server refused every recipient.</source>
+        <translation>El servidor rechazó a todos los destinatarios.</translation>
+    </message>
+    <message>
+        <source>The server refused the sign-in: %1</source>
+        <translation>El servidor rechazó el inicio de sesión: %1</translation>
+    </message>
+    <message>
+        <source>The web service cannot be reached: %1</source>
+        <translation>No se puede acceder al servicio web: %1</translation>
     </message>
 </context>
 <context>
@@ -2366,10 +2516,6 @@ Para: %4
     <message>
         <source>Devices</source>
         <translation>Dispositivos</translation>
-    </message>
-    <message>
-        <source>This build of e3mail cannot sync with other devices.</source>
-        <translation>Esta versión de e3mail no puede sincronizarse con otros dispositivos.</translation>
     </message>
     <message>
         <source>“%1” removed this device from the account, so they no longer sync. Mail still arrives here from the server.</source>
@@ -3129,12 +3275,12 @@ Para: %4
         <translation>El otro dispositivo envió algo inesperado.</translation>
     </message>
     <message>
-        <source>A file arrived damaged.</source>
-        <translation>Un archivo llegó dañado.</translation>
-    </message>
-    <message>
         <source>The copy of the mailbox arrived damaged.</source>
         <translation>La copia del buzón llegó dañada.</translation>
+    </message>
+    <message>
+        <source>The code is not valid any more. Ask for a new one.</source>
+        <translation>El código ya no es válido. Pide uno nuevo.</translation>
     </message>
 </context>
 <context>
@@ -3154,10 +3300,6 @@ Para: %4
     <message>
         <source>Pairing was refused on this device.</source>
         <translation>La vinculación se rechazó en este dispositivo.</translation>
-    </message>
-    <message>
-        <source>A file asked for is not here.</source>
-        <translation>Un archivo solicitado no está aquí.</translation>
     </message>
     <message>
         <source>A file here is damaged; the copy was stopped.</source>

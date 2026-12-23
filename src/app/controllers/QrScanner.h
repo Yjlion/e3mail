@@ -10,7 +10,7 @@
 // Reads a code from the camera: QML's CaptureSession feeds `videoSink`,
 // frames are decoded off the main thread one at a time (the rest are
 // dropped), and `found` gives the first code seen that starts with one of
-// `prefixes` (a pairing code, E3PAIR1:, unless set). Asking for the camera,
+// `prefixes`. Asking for the camera,
 // where the platform asks, is `start()`.
 class QrScanner : public QObject
 {
@@ -45,5 +45,5 @@ private:
     QPointer<QVideoSink> m_sink;
     QString m_state = QStringLiteral("idle");
     QFutureWatcher<QString> m_watcher;
-    QStringList m_prefixes{QStringLiteral("E3PAIR1:")};
+    QStringList m_prefixes;
 };

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 #include "RichText.h"
 
-#include "mime/Html.h"
+#include "Html.h"
 
 #include <QFont>
 #include <QTextBlock>
@@ -10,8 +10,6 @@
 #include <QTextDocumentFragment>
 #include <QTextFragment>
 #include <QTextList>
-
-using namespace e3;
 
 namespace RichText {
 
@@ -31,7 +29,7 @@ QString inlineHtml(const QTextBlock &block, bool inCode, bool inHeading, bool *f
         if (!frag.isValid())
             continue;
         const QTextCharFormat f = frag.charFormat();
-        QString text = mime::escapeHtml(frag.text());
+        QString text = Html::escape(frag.text());
         text.replace(QChar::LineSeparator, QStringLiteral("<br>"));
         QStringList open;
         if (f.fontWeight() >= QFont::Bold && !inHeading)
@@ -53,9 +51,9 @@ QString inlineHtml(const QTextBlock &block, bool inCode, bool inHeading, bool *f
         for (auto r = open.crbegin(); r != open.crend(); ++r)
             piece += QStringLiteral("</") + *r + u'>';
         if (f.isAnchor()) {
-            const QString href = mime::safeHref(f.anchorHref());
+            const QString href = Html::safeHref(f.anchorHref());
             if (!href.isEmpty()) {
-                piece = QStringLiteral("<a href=\"") + mime::escapeHtml(href) + QStringLiteral("\">") + piece
+                piece = QStringLiteral("<a href=\"") + Html::escape(href) + QStringLiteral("\">") + piece
                     + QStringLiteral("</a>");
                 *formatted = true;
             }
@@ -75,7 +73,7 @@ QString inlineText(const QTextBlock &block)
         QString t = frag.text();
         t.replace(QChar::LineSeparator, u'\n');
         out += t;
-        const QString href = mime::safeHref(frag.charFormat().anchorHref());
+        const QString href = Html::safeHref(frag.charFormat().anchorHref());
         if (frag.charFormat().isAnchor() && !href.isEmpty() && t.trimmed() != href
             && QStringLiteral("mailto:") + t.trimmed() != href)
             out += QStringLiteral(" <") + href + u'>';
@@ -85,7 +83,7 @@ QString inlineText(const QTextBlock &block)
 
 } // namespace
 
-Output emit(const QTextDocument *doc)
+Output render(const QTextDocument *doc)
 {
     Output o;
     bool formatted = false;
@@ -164,7 +162,7 @@ Output emit(const QTextDocument *doc)
 
 void load(QTextDocument *doc, const QString &html)
 {
-    doc->setHtml(mime::sanitizeHtml(html).html);
+    doc->setHtml(Html::sanitize(html));
     QTextCursor c(doc);
     c.beginEditBlock();
     for (QTextBlock b = doc->begin(); b.isValid(); b = b.next()) {

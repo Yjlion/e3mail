@@ -4,9 +4,8 @@
 #include <QList>
 #include <QString>
 
-// The interface language. Translations are compiled in under :/i18n; the
-// choice is kept in app.ini in the data directory, and empty means "follow
-// the system". Installing a language also sets the default QLocale (dates,
+// The interface language. Translations are compiled in under :/i18n. An empty
+// code means "follow the system" (the choice is Device's to keep). Installing a language also sets the default QLocale (dates,
 // numbers) and the layout direction (Arabic, Hebrew and Yiddish are
 // right to left).
 class Languages
@@ -19,9 +18,6 @@ public:
     };
 
     static QList<Entry> available();
-    static QString saved();
-    static void save(const QString &code);
-
     // Replaces the installed translators. Returns the language now in effect.
     static QString install(const QString &code);
 };

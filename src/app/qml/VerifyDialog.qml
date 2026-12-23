@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import E3mail
+import E3mail.Engine
 
 // Verifying someone in person (SecureJoin, ADR 0021): show this account's
 // code for them to scan, or scan or paste theirs. Works with Delta Chat too.
@@ -124,7 +125,7 @@ Dialog {
                 onAccepted: if (text.length) dlg.start(text)
             }
             Button {
-                visible: MailApp.scanAvailable
+                visible: Device.scanAvailable
                 text: qsTr("Scan")
                 onClicked: dlg.phase = "scanning"
             }

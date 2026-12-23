@@ -1,0 +1,35 @@
+[package]
+name = "e3qt"
+description = "What the QML app sees of the engine (ADR 0026)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["staticlib", "lib"]
+
+[lints]
+workspace = true
+
+[dependencies]
+cxx = "1.0.206"
+cxx-qt = "0.10"
+cxx-qt-lib = { version = "0.10", features = ["qt_gui", "qt_qml"] }
+e3core = { path = "../e3core" }
+icu = "2.4"
+jiff = "1.1.1"
+serde_json = "1"
+tokio = { version = "1.53", features = ["macros", "rt-multi-thread", "sync", "time"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", default-features = false, features = ["env-filter", "fmt"] }
+url = "2.5.9"
+writeable = "0.6"
+
+[dev-dependencies]
+e3-testsupport = { path = "../e3-testsupport" }
+tempfile = "3"
+
+[build-dependencies]
+cxx-qt-build = "0.10"

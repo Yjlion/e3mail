@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import E3mail
+import E3mail.Engine
 
 Rectangle {
     id: view
@@ -61,39 +62,39 @@ Rectangle {
                 Layout.preferredWidth: 300
                 textRole: "name"
                 valueRole: "code"
-                model: [{ code: "", name: qsTr("Same as the system") }].concat(MailApp.languages)
+                model: [{ code: "", name: qsTr("Same as the system") }].concat(Device.languages)
                 // Retranslating rebuilds the model; keep the choice shown.
-                function showChoice() { currentIndex = indexOfValue(MailApp.language) }
+                function showChoice() { currentIndex = indexOfValue(Device.language) }
                 Component.onCompleted: showChoice()
                 onModelChanged: Qt.callLater(showChoice)
-                onActivated: MailApp.language = currentValue
+                onActivated: Device.language = currentValue
             }
             Note { text: qsTr("Translations other than English were made by machine and await review by native speakers.") }
 
             Heading { text: qsTr("Notifications") }
             ChoiceBox {
                 Layout.fillWidth: true
-                enabled: MailApp.notificationsAvailable
+                enabled: Device.notificationsAvailable
                 model: [{ v: "off", t: qsTr("Off") },
                         { v: "sender", t: qsTr("Show who wrote") },
                         { v: "full", t: qsTr("Show who wrote and the subject") }]
                 textRole: "t"; valueRole: "v"
-                selected: ["off", "sender", "full"].indexOf(MailApp.notificationMode)
-                onActivated: MailApp.notificationMode = currentValue
+                selected: ["off", "sender", "full"].indexOf(Device.notificationMode)
+                onActivated: Device.notificationMode = currentValue
             }
             Note {
-                text: MailApp.notificationsAvailable
+                text: Device.notificationsAvailable
                       ? qsTr("For this device, while e3mail is open and not in front. A subject shown here is kept in the system's notification history, outside e3mail's encryption.")
                       : qsTr("This system offers no desktop notifications.")
             }
             CheckBox {
-                visible: MailApp.backgroundSyncAvailable
+                visible: Device.backgroundSyncAvailable
                 text: qsTr("Keep syncing in the background")
-                checked: MailApp.backgroundSync
-                onToggled: MailApp.backgroundSync = checked
+                checked: Device.backgroundSync
+                onToggled: Device.backgroundSync = checked
             }
             Note {
-                visible: MailApp.backgroundSyncAvailable
+                visible: Device.backgroundSyncAvailable
                 text: qsTr("Mail and your other devices' changes keep arriving while e3mail is not in front. Android shows a notification for as long as this is on, and it uses more battery. Swiping e3mail away from the recent apps ends it.")
             }
 
@@ -326,13 +327,8 @@ Rectangle {
             }
 
             Heading { id: devicesHeading; text: qsTr("Devices") }
-            Note {
-                visible: !MailApp.devicesAvailable
-                text: qsTr("This build of e3mail cannot sync with other devices.")
-            }
             ColumnLayout {
                 Layout.fillWidth: true
-                visible: MailApp.devicesAvailable
                 spacing: 6
                 // Removed on another device while this one was away.
                 Rectangle {
@@ -416,7 +412,7 @@ Rectangle {
                 Layout.fillWidth: true
                 visible: backups.isSetUp
                 spacing: 6
-                Note { text: qsTr("Encrypted, to %1, once a day while e3mail runs.").arg(backups.where) }
+                Note { text: qsTr("Encrypted, to %1, once a day while e3mail runs.").arg(backups.place) }
                 Note {
                     text: backups.busy ? qsTr("Backing up…")
                         : backups.lastError.length ? qsTr("The last backup failed: %1").arg(backups.lastError)

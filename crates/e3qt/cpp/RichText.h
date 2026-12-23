@@ -23,7 +23,7 @@ struct Output
     QString text;   // the plain-text alternative, always present
 };
 
-Output emit(const QTextDocument *doc);
+Output render(const QTextDocument *doc);
 
 // The other way: fills the document from HTML (a draft, or the quote in a
 // reply), sanitized first. Quotes and code get the composer's block roles, so

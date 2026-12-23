@@ -18,7 +18,7 @@ private Q_SLOTS:
     {
         QTextDocument doc;
         doc.setPlainText(QStringLiteral("Hello <b>not markup</b>\nsecond line"));
-        const auto out = RichText::emit(&doc);
+        const auto out = RichText::render(&doc);
         QVERIFY(out.html.isEmpty());
         QCOMPARE(out.text, QStringLiteral("Hello <b>not markup</b>\nsecond line"));
     }
@@ -33,7 +33,7 @@ private Q_SLOTS:
             "<ul><li>one</li><li>two</li></ul>"
             "<p><a href=\"javascript:alert(1)\">evil</a> <a href=\"https://ok.example/\">ok</a></p>"
             "<table><tr><td>cell</td></tr></table><img src=\"https://x/y.png\">"));
-        const auto out = RichText::emit(&doc);
+        const auto out = RichText::render(&doc);
         QVERIFY(out.html.contains(QLatin1String("<b>bold</b>")));
         QVERIFY(out.html.contains(QLatin1String("<i>it</i>")));
         QVERIFY(out.html.contains(QLatin1String("<ul><li>one</li><li>two</li></ul>")));
@@ -57,7 +57,7 @@ private Q_SLOTS:
         QTextBlockFormat c;
         c.setProperty(RichText::RoleProperty, int(RichText::Code));
         QTextCursor(doc.begin().next()).setBlockFormat(c);
-        const auto out = RichText::emit(&doc);
+        const auto out = RichText::render(&doc);
         QVERIFY(out.html.contains(QLatin1String("<blockquote><p>quoted</p></blockquote>")));
         QVERIFY(out.html.contains(QLatin1String("<pre><code>code")));
         QCOMPARE(out.text, QStringLiteral("> quoted\n    code"));
@@ -72,7 +72,7 @@ private Q_SLOTS:
             "<blockquote><p>quoted <b>text</b></p></blockquote><pre><code>code\n</code></pre><p><br></p><p>after</p>");
         QTextDocument doc;
         RichText::load(&doc, html);
-        QCOMPARE(RichText::emit(&doc).html, html);
+        QCOMPARE(RichText::render(&doc).html, html);
         // The empty line is an empty line, not a line holding a line break.
         QCOMPARE(doc.lastBlock().previous().text(), QString());
     }
@@ -89,7 +89,7 @@ private Q_SLOTS:
         for (QTextBlock b = doc.begin(); b.isValid(); b = b.next())
             quoted += b.blockFormat().intProperty(RichText::RoleProperty) == RichText::Quote;
         QVERIFY(quoted >= 2);
-        const auto out = RichText::emit(&doc);
+        const auto out = RichText::render(&doc);
         QVERIFY2(out.html.contains(QLatin1String("<blockquote><p>see <b>this</b></p>")), qPrintable(out.html));
         QVERIFY(out.html.contains(QLatin1String("nested")));
         QVERIFY(out.html.contains(QLatin1String("cell"))); // the table flattens to its text
@@ -106,7 +106,7 @@ private Q_SLOTS:
         QTextCharFormat bold;
         bold.setFontWeight(QFont::Bold);
         cur.insertText(QStringLiteral("<script>"), bold);
-        const auto out = RichText::emit(&doc);
+        const auto out = RichText::render(&doc);
         QCOMPARE(out.html, QStringLiteral("<p><b>&lt;script&gt;</b></p>"));
     }
 
@@ -119,7 +119,7 @@ private Q_SLOTS:
         c.insertBlock();
         RichText::insert(c, QStringLiteral("<p><b>Ada</b> <a href=\"https://x.test/\">site</a><script>x</script></p>"),
                          QStringLiteral("Ada site"));
-        const auto out = RichText::emit(&doc);
+        const auto out = RichText::render(&doc);
         QCOMPARE(out.html, QStringLiteral("<p>Hi</p><p><b>Ada</b> <a href=\"https://x.test/\">site</a></p>"));
         // Plain text goes in as lines.
         QTextDocument plain;

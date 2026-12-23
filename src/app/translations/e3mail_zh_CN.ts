@@ -45,6 +45,46 @@
         <source>Use a passphrase of at least 12 characters, or a recovery code.</source>
         <translation>请使用至少 12 个字符的密码短语，或恢复码。</translation>
     </message>
+    <message>
+        <source>A backup is damaged: %1</source>
+        <translation>有一个备份已损坏：%1</translation>
+    </message>
+    <message>
+        <source>A backup is running already.</source>
+        <translation>已有备份正在进行。</translation>
+    </message>
+    <message>
+        <source>Backups are not set up.</source>
+        <translation>尚未设置备份。</translation>
+    </message>
+    <message>
+        <source>The address of the place is not valid.</source>
+        <translation>该位置的地址无效。</translation>
+    </message>
+    <message>
+        <source>The backups there are from another version of e3mail.</source>
+        <translation>那里的备份来自另一个版本的 e3mail。</translation>
+    </message>
+    <message>
+        <source>The place cannot be reached: %1</source>
+        <translation>无法连接到该位置：%1</translation>
+    </message>
+    <message>
+        <source>The place refused the sign-in: %1</source>
+        <translation>该位置拒绝了登录：%1</translation>
+    </message>
+    <message>
+        <source>The place refused what the backup needs: %1</source>
+        <translation>该位置拒绝了备份所需的操作：%1</translation>
+    </message>
+    <message>
+        <source>The server&apos;s key is not the one trusted: %1</source>
+        <translation>服务器的密钥不是受信任的那个：%1</translation>
+    </message>
+    <message>
+        <source>There are no backups there.</source>
+        <translation>那里没有备份。</translation>
+    </message>
 </context>
 <context>
     <name>BackupForm</name>
@@ -815,6 +855,29 @@ To: %4
     </message>
 </context>
 <context>
+    <name>Engine</name>
+    <message>
+        <source>Encryption failed: %1</source>
+        <translation>加密失败：%1</translation>
+    </message>
+    <message>
+        <source>The mailbox could not be read or written: %1</source>
+        <translation>无法读取或写入邮箱：%1</translation>
+    </message>
+    <message>
+        <source>The system&apos;s keyring did not give this account&apos;s key.</source>
+        <translation>系统密钥环没有提供此账户的密钥。</translation>
+    </message>
+    <message>
+        <source>This account is guarded by a passphrase that is not the one given.</source>
+        <translation>保护此账户的密码短语与输入的不同。</translation>
+    </message>
+    <message>
+        <source>This account&apos;s key is missing or damaged. It can be restored from a backup.</source>
+        <translation>此账户的密钥缺失或已损坏。可以从备份中恢复。</translation>
+    </message>
+</context>
+<context>
     <name>EventDialog</name>
     <message>
         <source>Edit event</source>
@@ -1371,10 +1434,6 @@ To: %4
         <translation>无法保存附件。</translation>
     </message>
     <message>
-        <source>Could not add the event.</source>
-        <translation>无法添加日程。</translation>
-    </message>
-    <message>
         <source>Added to the calendar.</source>
         <translation>已添加到日历。</translation>
     </message>
@@ -1501,6 +1560,14 @@ To: %4
     <message>
         <source>Could not write %1.</source>
         <translation>无法写入 %1。</translation>
+    </message>
+    <message>
+        <source>An account could not be opened: %1</source>
+        <translation>有一个账户无法打开：%1</translation>
+    </message>
+    <message>
+        <source>The account&apos;s files could not all be removed: %1</source>
+        <translation>未能删除该账户的所有文件：%1</translation>
     </message>
 </context>
 <context>
@@ -1737,6 +1804,89 @@ To: %4
     <message>
         <source>attachment</source>
         <translation>附件</translation>
+    </message>
+</context>
+<context>
+    <name>Net</name>
+    <message>
+        <source>%1 cannot be reached: %2</source>
+        <translation>无法连接到 %1：%2</translation>
+    </message>
+    <message>
+        <source>%1 closed the connection.</source>
+        <translation>%1 关闭了连接。</translation>
+    </message>
+    <message>
+        <source>%1 does not answer.</source>
+        <translation>%1 没有响应。</translation>
+    </message>
+    <message>
+        <source>Incoming mail: %1</source>
+        <translation>收信：%1</translation>
+    </message>
+    <message>
+        <source>It has expired.</source>
+        <translation>它已过期。</translation>
+    </message>
+    <message>
+        <source>It is for another server.</source>
+        <translation>它属于另一台服务器。</translation>
+    </message>
+    <message>
+        <source>It is not signed by an authority this device knows.</source>
+        <translation>它不是由此设备认可的机构签发的。</translation>
+    </message>
+    <message>
+        <source>It is not valid yet.</source>
+        <translation>它尚未生效。</translation>
+    </message>
+    <message>
+        <source>It was revoked.</source>
+        <translation>它已被吊销。</translation>
+    </message>
+    <message>
+        <source>Outgoing mail: %1</source>
+        <translation>发信：%1</translation>
+    </message>
+    <message>
+        <source>The certificate of %1 is not the one you trusted.</source>
+        <translation>%1 的证书不是你信任的那个。</translation>
+    </message>
+    <message>
+        <source>The certificate of %1 is not trusted.</source>
+        <translation>%1 的证书不受信任。</translation>
+    </message>
+    <message>
+        <source>The message is too large.</source>
+        <translation>邮件太大。</translation>
+    </message>
+    <message>
+        <source>The name or the password has characters that cannot be sent.</source>
+        <translation>用户名或密码包含无法发送的字符。</translation>
+    </message>
+    <message>
+        <source>The server does not offer %1.</source>
+        <translation>服务器不提供 %1。</translation>
+    </message>
+    <message>
+        <source>The server does not speak %1. It answered: %2</source>
+        <translation>服务器不支持 %1。它的回应是：%2</translation>
+    </message>
+    <message>
+        <source>The server refused %1: %2</source>
+        <translation>服务器拒绝了 %1：%2</translation>
+    </message>
+    <message>
+        <source>The server refused every recipient.</source>
+        <translation>服务器拒绝了所有收件人。</translation>
+    </message>
+    <message>
+        <source>The server refused the sign-in: %1</source>
+        <translation>服务器拒绝了登录：%1</translation>
+    </message>
+    <message>
+        <source>The web service cannot be reached: %1</source>
+        <translation>无法连接到网络服务：%1</translation>
     </message>
 </context>
 <context>
@@ -2346,10 +2496,6 @@ To: %4
     <message>
         <source>Devices</source>
         <translation>设备</translation>
-    </message>
-    <message>
-        <source>This build of e3mail cannot sync with other devices.</source>
-        <translation>此版本的 e3mail 无法与其他设备同步。</translation>
     </message>
     <message>
         <source>“%1” removed this device from the account, so they no longer sync. Mail still arrives here from the server.</source>
@@ -3108,12 +3254,12 @@ To: %4
         <translation>另一台设备发送了意外的内容。</translation>
     </message>
     <message>
-        <source>A file arrived damaged.</source>
-        <translation>有一个文件在传输中损坏。</translation>
-    </message>
-    <message>
         <source>The copy of the mailbox arrived damaged.</source>
         <translation>邮箱副本在传输中损坏。</translation>
+    </message>
+    <message>
+        <source>The code is not valid any more. Ask for a new one.</source>
+        <translation>该代码已失效。请索取新的代码。</translation>
     </message>
 </context>
 <context>
@@ -3133,10 +3279,6 @@ To: %4
     <message>
         <source>Pairing was refused on this device.</source>
         <translation>此设备拒绝了配对。</translation>
-    </message>
-    <message>
-        <source>A file asked for is not here.</source>
-        <translation>请求的文件不在此处。</translation>
     </message>
     <message>
         <source>A file here is damaged; the copy was stopped.</source>

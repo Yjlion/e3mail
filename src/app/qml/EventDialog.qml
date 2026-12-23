@@ -4,6 +4,7 @@ import QtQuick.Controls
 import QtQuick.Dialogs
 import QtQuick.Layouts
 import E3mail
+import E3mail.Engine
 
 // One event (ADR 0025): new, or opened from the calendar. Attendees are
 // invited by mail; saving a change to a meeting we organize offers to send

@@ -45,7 +45,9 @@ QNetworkReply *BlockingNetworkAccessManager::createRequest(Operation op, const Q
                                                            QIODevice *outgoingData)
 {
     const QString scheme = request.url().scheme();
-    if (scheme == QLatin1String("qrc") || scheme == QLatin1String("file") || scheme.isEmpty())
+    // A file with a host is on that host: Windows would fetch it over SMB.
+    const bool local = scheme == QLatin1String("file") && request.url().host().isEmpty();
+    if (scheme == QLatin1String("qrc") || local || scheme.isEmpty())
         return QNetworkAccessManager::createRequest(op, request, outgoingData);
     ++s_blocked;
     qWarning("blocked a remote request from the UI: %s", qPrintable(request.url().host()));

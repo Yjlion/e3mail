@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import E3mail
+import E3mail.Engine
 
 // Said once, before any password is asked for. Escape and clicking outside do
 // not dismiss it.

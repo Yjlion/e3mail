@@ -64,7 +64,7 @@ class TestFormatting : public QObject
         }
     }
     QTextBlock blockAt(int n) const { return doc()->findBlockByNumber(n); }
-    QString html() const { return RichText::emit(doc()).html; }
+    QString html() const { return RichText::render(doc()).html; }
 
 private Q_SLOTS:
     void initTestCase()

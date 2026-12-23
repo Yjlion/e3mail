@@ -45,6 +45,46 @@
         <source>Use a passphrase of at least 12 characters, or a recovery code.</source>
         <translation>12 文字以上のパスフレーズか、回復コードを使ってください。</translation>
     </message>
+    <message>
+        <source>A backup is damaged: %1</source>
+        <translation>バックアップが壊れています: %1</translation>
+    </message>
+    <message>
+        <source>A backup is running already.</source>
+        <translation>バックアップはすでに実行中です。</translation>
+    </message>
+    <message>
+        <source>Backups are not set up.</source>
+        <translation>バックアップは設定されていません。</translation>
+    </message>
+    <message>
+        <source>The address of the place is not valid.</source>
+        <translation>保存先のアドレスが正しくありません。</translation>
+    </message>
+    <message>
+        <source>The backups there are from another version of e3mail.</source>
+        <translation>そこにあるバックアップは別のバージョンの e3mail のものです。</translation>
+    </message>
+    <message>
+        <source>The place cannot be reached: %1</source>
+        <translation>保存先に接続できません: %1</translation>
+    </message>
+    <message>
+        <source>The place refused the sign-in: %1</source>
+        <translation>保存先がサインインを拒否しました: %1</translation>
+    </message>
+    <message>
+        <source>The place refused what the backup needs: %1</source>
+        <translation>保存先がバックアップに必要な操作を拒否しました: %1</translation>
+    </message>
+    <message>
+        <source>The server&apos;s key is not the one trusted: %1</source>
+        <translation>サーバーの鍵が信頼済みのものと違います: %1</translation>
+    </message>
+    <message>
+        <source>There are no backups there.</source>
+        <translation>そこにバックアップはありません。</translation>
+    </message>
 </context>
 <context>
     <name>BackupForm</name>
@@ -815,6 +855,29 @@ To: %4
     </message>
 </context>
 <context>
+    <name>Engine</name>
+    <message>
+        <source>Encryption failed: %1</source>
+        <translation>暗号化に失敗しました: %1</translation>
+    </message>
+    <message>
+        <source>The mailbox could not be read or written: %1</source>
+        <translation>メールボックスを読み書きできませんでした: %1</translation>
+    </message>
+    <message>
+        <source>The system&apos;s keyring did not give this account&apos;s key.</source>
+        <translation>システムのキーリングからこのアカウントの鍵を取り出せませんでした。</translation>
+    </message>
+    <message>
+        <source>This account is guarded by a passphrase that is not the one given.</source>
+        <translation>このアカウントは、入力されたものとは別のパスフレーズで保護されています。</translation>
+    </message>
+    <message>
+        <source>This account&apos;s key is missing or damaged. It can be restored from a backup.</source>
+        <translation>このアカウントの鍵がないか、壊れています。バックアップから復元できます。</translation>
+    </message>
+</context>
+<context>
     <name>EventDialog</name>
     <message>
         <source>Edit event</source>
@@ -1371,10 +1434,6 @@ To: %4
         <translation>添付ファイルを保存できませんでした。</translation>
     </message>
     <message>
-        <source>Could not add the event.</source>
-        <translation>予定を追加できませんでした。</translation>
-    </message>
-    <message>
         <source>Added to the calendar.</source>
         <translation>カレンダーに追加しました。</translation>
     </message>
@@ -1501,6 +1560,14 @@ To: %4
     <message>
         <source>Could not write %1.</source>
         <translation>%1 に書き込めませんでした。</translation>
+    </message>
+    <message>
+        <source>An account could not be opened: %1</source>
+        <translation>開けないアカウントがありました: %1</translation>
+    </message>
+    <message>
+        <source>The account&apos;s files could not all be removed: %1</source>
+        <translation>アカウントのファイルをすべては削除できませんでした: %1</translation>
     </message>
 </context>
 <context>
@@ -1737,6 +1804,89 @@ To: %4
     <message>
         <source>attachment</source>
         <translation>添付ファイル</translation>
+    </message>
+</context>
+<context>
+    <name>Net</name>
+    <message>
+        <source>%1 cannot be reached: %2</source>
+        <translation>%1 に接続できません: %2</translation>
+    </message>
+    <message>
+        <source>%1 closed the connection.</source>
+        <translation>%1 が接続を閉じました。</translation>
+    </message>
+    <message>
+        <source>%1 does not answer.</source>
+        <translation>%1 が応答しません。</translation>
+    </message>
+    <message>
+        <source>Incoming mail: %1</source>
+        <translation>受信メール: %1</translation>
+    </message>
+    <message>
+        <source>It has expired.</source>
+        <translation>有効期限が切れています。</translation>
+    </message>
+    <message>
+        <source>It is for another server.</source>
+        <translation>別のサーバーのものです。</translation>
+    </message>
+    <message>
+        <source>It is not signed by an authority this device knows.</source>
+        <translation>このデバイスが知っている認証局の署名がありません。</translation>
+    </message>
+    <message>
+        <source>It is not valid yet.</source>
+        <translation>まだ有効ではありません。</translation>
+    </message>
+    <message>
+        <source>It was revoked.</source>
+        <translation>失効しています。</translation>
+    </message>
+    <message>
+        <source>Outgoing mail: %1</source>
+        <translation>送信メール: %1</translation>
+    </message>
+    <message>
+        <source>The certificate of %1 is not the one you trusted.</source>
+        <translation>%1 の証明書は、あなたが信頼したものではありません。</translation>
+    </message>
+    <message>
+        <source>The certificate of %1 is not trusted.</source>
+        <translation>%1 の証明書は信頼されていません。</translation>
+    </message>
+    <message>
+        <source>The message is too large.</source>
+        <translation>メッセージが大きすぎます。</translation>
+    </message>
+    <message>
+        <source>The name or the password has characters that cannot be sent.</source>
+        <translation>名前またはパスワードに送信できない文字があります。</translation>
+    </message>
+    <message>
+        <source>The server does not offer %1.</source>
+        <translation>サーバーは %1 に対応していません。</translation>
+    </message>
+    <message>
+        <source>The server does not speak %1. It answered: %2</source>
+        <translation>サーバーは %1 を話しません。応答: %2</translation>
+    </message>
+    <message>
+        <source>The server refused %1: %2</source>
+        <translation>サーバーが %1 を拒否しました: %2</translation>
+    </message>
+    <message>
+        <source>The server refused every recipient.</source>
+        <translation>サーバーがすべての宛先を拒否しました。</translation>
+    </message>
+    <message>
+        <source>The server refused the sign-in: %1</source>
+        <translation>サーバーがサインインを拒否しました: %1</translation>
+    </message>
+    <message>
+        <source>The web service cannot be reached: %1</source>
+        <translation>ウェブサービスに接続できません: %1</translation>
     </message>
 </context>
 <context>
@@ -2346,10 +2496,6 @@ To: %4
     <message>
         <source>Devices</source>
         <translation>デバイス</translation>
-    </message>
-    <message>
-        <source>This build of e3mail cannot sync with other devices.</source>
-        <translation>このビルドの e3mail は他のデバイスと同期できません。</translation>
     </message>
     <message>
         <source>“%1” removed this device from the account, so they no longer sync. Mail still arrives here from the server.</source>
@@ -3108,12 +3254,12 @@ To: %4
         <translation>もう一方のデバイスが予期しないものを送ってきました。</translation>
     </message>
     <message>
-        <source>A file arrived damaged.</source>
-        <translation>ファイルが壊れた状態で届きました。</translation>
-    </message>
-    <message>
         <source>The copy of the mailbox arrived damaged.</source>
         <translation>メールボックスのコピーが壊れた状態で届きました。</translation>
+    </message>
+    <message>
+        <source>The code is not valid any more. Ask for a new one.</source>
+        <translation>コードはもう使えません。新しいコードをもらってください。</translation>
     </message>
 </context>
 <context>
@@ -3133,10 +3279,6 @@ To: %4
     <message>
         <source>Pairing was refused on this device.</source>
         <translation>このデバイスでペアリングが拒否されました。</translation>
-    </message>
-    <message>
-        <source>A file asked for is not here.</source>
-        <translation>要求されたファイルがここにありません。</translation>
     </message>
     <message>
         <source>A file here is damaged; the copy was stopped.</source>

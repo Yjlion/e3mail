@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import E3mail
+import E3mail.Engine
 
 // Pairing a new device with this account: show a code, let the person
 // allow the device that uses it, then send it a copy (ADR 0010).
@@ -16,8 +17,8 @@ Dialog {
 
     function begin() {
         phase = "waiting"; requester = ""; message = ""; percent = 0
-        code = MailApp.startPairing()
-        if (!code.length) { phase = "failed"; message = qsTr("This device could not start its connection to other devices.") }
+        code = ""
+        MailApp.startPairing()
         open()
     }
 
@@ -32,6 +33,7 @@ Dialog {
 
     Connections {
         target: MailApp
+        function onPairingReady(code) { dlg.code = code }
         function onPairingRequested(name) { dlg.requester = name; dlg.phase = "asking" }
         function onPairingProgress(p) { dlg.percent = p }
         function onPairingFinished(ok, message) { dlg.phase = ok ? "done" : "failed"; dlg.message = message }

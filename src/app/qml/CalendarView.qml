@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import E3mail
+import E3mail.Engine
 
 // The calendar (ADR 0025): a month with the day's or the coming days'
 // events beside it (below it on a phone), or a week or a day as a grid of
@@ -12,7 +13,7 @@ Rectangle {
     id: view
     color: Theme.window
     // month | week | day. On a phone "week" is three days: seven do not fit.
-    property string mode: MailApp.calendarMode
+    property string mode: Device.calendarMode
     // The day the view is about, as an ISO date: its month, its week, itself.
     property string anchor: iso(new Date())
     readonly property int year: day(anchor).getFullYear()
@@ -65,7 +66,7 @@ Rectangle {
         if (mode === "month" && m !== "month" && selectedDay)
             anchor = selectedDay
         mode = m
-        MailApp.calendarMode = m
+        Device.calendarMode = m
     }
     // One day, from the week's header: Back returns to the week.
     function openDay(isoDate) { if (mode !== "day") returnMode = mode; anchor = isoDate; mode = "day" }

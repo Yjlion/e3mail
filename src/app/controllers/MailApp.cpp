@@ -2068,7 +2068,7 @@ QString MailApp::saveSignature(const QString &id, const QString &name, QQuickTex
         return {};
     // The composer's whitelist decides what a signature may hold, so it is
     // exactly what can be sent.
-    const RichText::Output out = RichText::emit(doc->textDocument());
+    const RichText::Output out = RichText::render(doc->textDocument());
     if (out.text.trimmed().isEmpty() && out.html.isEmpty()) {
         removeSignature(id);
         return {};

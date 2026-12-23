@@ -222,7 +222,7 @@ Draft Composer::collect(QQuickTextDocument *doc) const
     // The composer always decides; it never sends "auto".
     d.encryption = m_encrypt ? SendEncryption::Required : SendEncryption::Plaintext;
     if (doc) {
-        const RichText::Output out = RichText::emit(doc->textDocument());
+        const RichText::Output out = RichText::render(doc->textDocument());
         d.text = out.text;
         d.html = out.html;
     }

@@ -2,6 +2,7 @@
 import QtQuick
 import QtQuick.Controls
 import E3mail
+import E3mail.Engine
 
 // A recipient line with suggestions from the address book.
 TextField {

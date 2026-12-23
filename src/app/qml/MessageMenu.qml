@@ -2,6 +2,7 @@
 import QtQuick
 import QtQuick.Controls
 import E3mail
+import E3mail.Engine
 
 // Right-click menu on a message row.
 Menu {
