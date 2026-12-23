@@ -16,9 +16,8 @@ concurrency:
 
 env:
   QT_VERSION: "6.10.3"
-  # Add-on modules: the camera for pairing codes, OAuth sign-in.
-  QT_MODULES: "qtmultimedia qtnetworkauth"
-  RNP_VERSION: "v0.18.1"
+  # Add-on module: the camera for pairing codes.
+  QT_MODULES: "qtmultimedia"
 
 jobs:
   build:
@@ -35,13 +34,13 @@ jobs:
     continue-on-error: ${{ matrix.optional || false }}
     steps:
       - uses: actions/checkout@v4
-      # Sync between devices is a Rust crate (src/p2p, ADR 0010), built by
-      # cargo through Corrosion.
+      # The engine is Rust (ADR 0026), built by cargo through Corrosion into
+      # the build directory.
       - name: Rust
         uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: src/p2p
+          workspaces: ". -> build/ci/cargo"
 
       - name: Install Qt
         uses: jurplel/install-qt-action@v4
@@ -54,35 +53,18 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y ninja-build pkg-config gnupg \
-              libgl1-mesa-dev libxkbcommon-dev libjson-c-dev libbotan-2-dev zlib1g-dev libbz2-dev libicu-dev libssh-dev
-          # Distribution RNP where available; otherwise build it.
-          if ! sudo apt-get install -y librnp-dev; then
-            RNP_CRYPTO_BACKEND=botan scripts/build-rnp.sh "$HOME/deps"
-          fi
-          echo "CMAKE_PREFIX_PATH=$HOME/deps" >> "$GITHUB_ENV"
-          echo "LD_LIBRARY_PATH=$HOME/deps/lib:$LD_LIBRARY_PATH" >> "$GITHUB_ENV"
+          sudo apt-get install -y ninja-build libgl1-mesa-dev libxkbcommon-dev
 
       - name: Dependencies (macOS)
         if: runner.os == 'macOS'
-        run: |
-          brew install ninja rnp pkg-config gnupg icu4c libssh botan
-          # icu4c is keg-only: tell find_package(ICU) where it is.
-          echo "ICU_ROOT=$(brew --prefix icu4c)" >> "$GITHUB_ENV"
+        run: brew install ninja
 
       - name: MSVC environment (Windows)
         if: runner.os == 'Windows'
         uses: ilammy/msvc-dev-cmd@v1
 
-      - name: Dependencies (Windows)
-        if: runner.os == 'Windows'
-        uses: ./.github/actions/windows-deps
-        with:
-          rnp-version: ${{ env.RNP_VERSION }}
-
       - name: Configure
-        shell: bash
-        run: cmake --preset ci $E3_CMAKE_ARGS
+        run: cmake --preset ci
 
       - name: Build
         run: cmake --build --preset ci
@@ -102,6 +84,27 @@ jobs:
           done
           exit 1
 
+  # What the QML sees of the engine, driven without QML against servers in
+  # memory. rust.yml tests the rest of the workspace; this part needs Qt.
+  qt-objects:
+    name: Qt objects
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          modules: ${{ env.QT_MODULES }}
+          cache: true
+      - run: sudo apt-get update && sudo apt-get install -y libgl1-mesa-dev libxkbcommon-dev
+      - run: cargo clippy -p e3qt --all-targets --locked -- -D warnings
+      - run: cargo test -p e3qt --locked
+
   # The same app for Android (ADR 0016): a package per ABI, and the x86_64 one
   # booted in an emulator.
   android:
@@ -114,8 +117,7 @@ jobs:
           - { abi: x86_64, qt-arch: android_x86_64, preset: android-x64, rust-target: x86_64-linux-android }
           - { abi: arm64-v8a, qt-arch: android_arm64_v8a, preset: android-arm64, rust-target: aarch64-linux-android }
     env:
-      # r27c: r26b's libc++ cannot build Botan 3.
-      ANDROID_NDK_VERSION: "27.2.12479018"
+          ANDROID_NDK_VERSION: "27.2.12479018"
     steps:
       - uses: actions/checkout@v4
       - name: Rust
@@ -124,8 +126,7 @@ jobs:
           targets: ${{ matrix.rust-target }}
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: src/p2p
-          key: ${{ matrix.rust-target }}
+          workspaces: ". -> build/${{ matrix.preset }}/cargo"
 
       - uses: actions/setup-java@v5
         with:
@@ -135,7 +136,7 @@ jobs:
       - name: Android SDK and NDK
         run: |
           sudo apt-get update
-          sudo apt-get install -y ninja-build autoconf-archive
+          sudo apt-get install -y ninja-build
           "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" \
               "platforms;android-36" "build-tools;36.0.0" "ndk;$ANDROID_NDK_VERSION" >/dev/null
           echo "ANDROID_NDK_ROOT=$ANDROID_SDK_ROOT/ndk/$ANDROID_NDK_VERSION" >> "$GITHUB_ENV"
@@ -155,16 +156,9 @@ jobs:
 
       - name: Qt paths
         run: |
-          echo "QT_ANDROID=$QT_ROOT_DIR" >> "$GITHUB_ENV"
           echo "QT_ANDROID_ROOT=$(dirname "$QT_ROOT_DIR")" >> "$GITHUB_ENV"
           # The action installs the desktop Qt beside it and names it here.
           test -n "$QT_HOST_PATH"
-
-      - name: Dependencies
-        uses: ./.github/actions/android-deps
-        with:
-          abi: ${{ matrix.abi }}
-          rnp-version: ${{ env.RNP_VERSION }}
 
       # Debug-signed: Android installs only signed packages, and nothing is
       # published from here.

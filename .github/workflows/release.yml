@@ -25,10 +25,8 @@ env:
   E3MAIL_OAUTH_GOOGLE_SECRET: ${{ secrets.E3MAIL_OAUTH_GOOGLE_SECRET }}
   E3MAIL_OAUTH_MICROSOFT_ID: ${{ secrets.E3MAIL_OAUTH_MICROSOFT_ID }}
   QT_VERSION: "6.10.3"
-  # Add-on modules: the camera for pairing codes, OAuth sign-in.
-  QT_MODULES: "qtmultimedia qtnetworkauth"
-  RNP_VERSION: "v0.18.1"
-  # r27c: r26b's libc++ cannot build Botan 3.
+  # Add-on module: the camera for pairing codes.
+  QT_MODULES: "qtmultimedia"
   ANDROID_NDK_VERSION: "27.2.12479018"
 
 jobs:
@@ -70,13 +68,13 @@ jobs:
           - { name: macOS, os: macos-15 }
     steps:
       - uses: actions/checkout@v4
-      # Sync between devices is a Rust crate (src/p2p, ADR 0010), built by
-      # cargo through Corrosion.
+      # The engine is Rust (ADR 0026), built by cargo through Corrosion into
+      # the build directory.
       - name: Rust
         uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: src/p2p
+          workspaces: ". -> build/release/cargo"
       - uses: jurplel/install-qt-action@v4
         with:
           version: ${{ env.QT_VERSION }}
@@ -87,33 +85,22 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y ninja-build pkg-config libgl1-mesa-dev libxkbcommon-dev \
-              libjson-c-dev libbotan-2-dev zlib1g-dev libbz2-dev libicu-dev libssh-dev libfuse2 file
-          RNP_CRYPTO_BACKEND=botan scripts/build-rnp.sh "$HOME/deps"
-          echo "CMAKE_PREFIX_PATH=$HOME/deps" >> "$GITHUB_ENV"
-          echo "LD_LIBRARY_PATH=$HOME/deps/lib:$LD_LIBRARY_PATH" >> "$GITHUB_ENV"
+          sudo apt-get install -y ninja-build libgl1-mesa-dev libxkbcommon-dev libfuse2 file
       - name: Dependencies (macOS)
         if: runner.os == 'macOS'
-        run: |
-          brew install ninja rnp pkg-config icu4c libssh botan
-          echo "ICU_ROOT=$(brew --prefix icu4c)" >> "$GITHUB_ENV"
+        run: brew install ninja
       - uses: ilammy/msvc-dev-cmd@v1
         if: runner.os == 'Windows'
-      - name: Dependencies (Windows)
-        if: runner.os == 'Windows'
-        uses: ./.github/actions/windows-deps
-        with:
-          rnp-version: ${{ env.RNP_VERSION }}
-          bundle-dlls: "true"
 
       - name: Build
         shell: bash
         env:
           E3_VERSION: ${{ needs.version.outputs.version }}
+          # Git Bash's own perl cannot configure SQLCipher's OpenSSL.
+          OPENSSL_SRC_PERL: ${{ runner.os == 'Windows' && 'C:/Strawberry/perl/bin/perl.exe' || 'perl' }}
         run: |
-          read -r -a E3_ARGS <<< "${E3_CMAKE_ARGS:-}"
           cmake --preset release -DE3MAIL_DEPLOY_QT=${{ runner.os != 'Linux' && 'ON' || 'OFF' }} \
-              "-DE3MAIL_VERSION=$E3_VERSION" "${E3_ARGS[@]}"
+              "-DE3MAIL_VERSION=$E3_VERSION"
           cmake --build --preset release
 
       - name: Package (Linux)
@@ -169,8 +156,7 @@ jobs:
           targets: ${{ matrix.rust-target }}
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: src/p2p
-          key: ${{ matrix.rust-target }}
+          workspaces: ". -> build/${{ matrix.preset }}/cargo"
 
       - uses: actions/setup-java@v5
         with:
@@ -180,7 +166,7 @@ jobs:
       - name: Android SDK and NDK
         run: |
           sudo apt-get update
-          sudo apt-get install -y ninja-build autoconf-archive
+          sudo apt-get install -y ninja-build
           "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" \
               "platforms;android-36" "build-tools;36.0.0" "ndk;$ANDROID_NDK_VERSION" >/dev/null
           echo "ANDROID_NDK_ROOT=$ANDROID_SDK_ROOT/ndk/$ANDROID_NDK_VERSION" >> "$GITHUB_ENV"
@@ -198,15 +184,8 @@ jobs:
 
       - name: Qt paths
         run: |
-          echo "QT_ANDROID=$QT_ROOT_DIR" >> "$GITHUB_ENV"
           echo "QT_ANDROID_ROOT=$(dirname "$QT_ROOT_DIR")" >> "$GITHUB_ENV"
           test -n "$QT_HOST_PATH"
-
-      - name: Dependencies
-        uses: ./.github/actions/android-deps
-        with:
-          abi: ${{ matrix.abi }}
-          rnp-version: ${{ env.RNP_VERSION }}
 
       # A release key kept in the repository's secrets, so that each release
       # installs over the last (ADR 0016, amendment 2026-10-08). Without the

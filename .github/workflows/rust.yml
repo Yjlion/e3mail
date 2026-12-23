@@ -1,7 +1,7 @@
 name: Rust
 
-# The Rust engine (ADR 0026). Separate from ci.yml, which builds the C++ tree
-# until the cutover.
+# The Rust engine and its CLI (ADR 0026). What the app sees of it (crates/e3qt)
+# needs Qt, so ci.yml tests that.
 on:
   push:
     paths:
@@ -42,8 +42,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: cargo fmt --all --check
         if: runner.os == 'Linux'
-      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
-      - run: cargo test --workspace --locked
+      - run: cargo clippy --workspace --exclude e3qt --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --exclude e3qt --locked
         env:
           E3MAIL_REQUIRE_GPG: ${{ matrix.require_gpg }}
       # Times are read and written in the reader's own zone. Windows does not
