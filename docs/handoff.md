@@ -29,9 +29,11 @@ scripts/e2e.py; scripts/p2p-e2e.py; scripts/backup-e2e.py
 **For the person to do:**
 - Release 0.5.0, when it should be. [RELEASE-0.5.0.md](RELEASE-0.5.0.md) is a
   draft of the notes. Accounts of v0.4 must be set up again.
-- Decide about [#30](https://github.com/Yjlion/e3mail/pull/30), which fixes the
-  loss of our own key in the released C++ version, from `main`. It matters only
-  if there is to be another release of that version.
+- Decide whether to release the C++ version once more. `main` has the fix for
+  the loss of our own secret key
+  ([#30](https://github.com/Yjlion/e3mail/pull/30), merged 2026-12-24), but no
+  release does. Such a release has to be made from `e0fbe69`, before the Rust
+  version is merged.
 
 **Never tried:** a real phone, a real keyring (macOS, Windows, Secret
 Service, Android's Keystore beyond the emulator's boot), real Google, Microsoft
@@ -1685,6 +1687,42 @@ run; the name resolved again by 01:20 UTC on the 12th. It was the
 runners' mirror, not the source. Re-running the release run's failed jobs
 (`gh run rerun 43039946436 --failed`) would publish v0.4.1 as tagged,
 which is from before this change: without a `.dmg`.
+
+## Our secret key, overwritten from a mail header (2026-12-22)
+
+This is about the C++ version, its last two notes included. The Rust engine has
+the same guard, behind another: `store` in `mail/keyring.rs` first loads what is
+stored, and so keeps the secret. That hid that no Rust test covered the guard
+itself, until it was broken on purpose at this merge; `mail/tests/threats.rs`
+covers both now.
+
+Found by reading, while the engine was rewritten in Rust (branch
+`rust-rewrite`), then reproduced by a test. Versions up to v0.4.1 have it.
+
+`Keyring::store` keeps the key from every sender's `Autocrypt` header, and
+from `Autocrypt-Gossip`. If that key was our own public key, its public half
+was written over the row with our secret key. Our public key is in every mail
+we send, so anyone who has had mail from us could send it back under their own
+address. Keyrings in memory kept the secret, so nothing showed until the next
+start; after that no encrypted mail could be read, and nothing said why.
+
+Now a public key never replaces a secret one in the database, whatever the
+keyring in memory holds. `tst_engine` receives such a mail, starts again and
+reads an encrypted one.
+
+**Not repaired: accounts this has already happened to.** The secret is gone
+from the database; only a backup, or another device paired before it happened,
+still has it. `ensureSelfKey` is content with the public half, so such an
+account goes on advertising a key that it cannot read with, and says nothing.
+
+**Not decided:** the Rust work found other ways in which this version can lose
+mail or access to it (accounts that fail to open once, a missing `key.json`,
+backups with a damaged object, and more), all by reading. They are listed in
+the handoff on `rust-rewrite` and are not fixed here.
+
+**Also seen:** `-DE3MAIL_P2P=OFF` does not compile with GCC 14 and Qt 6.10.3:
+`Account.cpp` needs `sync/DeviceTransport.h`, which it only gets through
+`IrohTransport.h`. Not fixed here; CI always builds with device sync.
 
 ## Known gaps
 

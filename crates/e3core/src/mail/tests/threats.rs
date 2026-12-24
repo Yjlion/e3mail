@@ -2,7 +2,7 @@
 //! Mail made to do harm.
 
 use super::*;
-use crate::crypto::autocrypt;
+use crate::crypto::{autocrypt, pgp::Pgp};
 
 /// Anyone can put our public key in their own header. It must not replace
 /// the secret one in the database.
@@ -23,12 +23,36 @@ fn our_own_key_in_anothers_header_does_not_cost_us_the_secret() {
     assert_eq!(w.detail(BOB, id).body_text.trim(), "readable");
 }
 
+/// Nor when the keyring in memory never loaded the secret, or could not.
+#[test]
+fn a_stored_secret_outlives_a_keyring_without_it() {
+    let mut w = World::new(&[BOB]);
+    let (fpr, _) = w.own_key(BOB);
+    let key = w.at(BOB).pgp.export_autocrypt(&fpr, BOB).unwrap();
+    let stored = |w: &mut World| {
+        let row = "SELECT data, secret FROM keys WHERE fingerprint=?1";
+        w.at(BOB).db.query_row(row, [&fpr], |r| Ok((r.get::<_, Vec<u8>>(0)?, r.get::<_, bool>(1)?))).unwrap()
+    };
+
+    w.at(BOB).pgp = Pgp::new();
+    w.write(BOB, |w| keyring::store(w, &key));
+    assert!(stored(&mut w).1);
+    w.restart(BOB);
+    assert!(w.at(BOB).pgp.has_secret(&fpr));
+
+    // One that cannot be read is still no worse than the public half.
+    w.at(BOB).db.execute("UPDATE keys SET data=x'00' WHERE fingerprint=?1", [&fpr]).unwrap();
+    w.at(BOB).pgp = Pgp::new();
+    w.write(BOB, |w| keyring::store(w, &key));
+    assert_eq!(stored(&mut w), (vec![0], true));
+}
+
 #[test]
 fn keys_are_not_replaced_by_old_mail_or_gossip_or_once_verified() {
     let mut w = World::new(&[ALICE, BOB]);
     w.introduce(ALICE, BOB);
     let real = w.contact(BOB, ALICE).unwrap().fingerprint;
-    let mut fake = crate::crypto::pgp::Pgp::new();
+    let mut fake = Pgp::new();
     let theirs = fake.generate("<alice@x.test>").unwrap();
     let header = autocrypt::format(ALICE, &fake.export_autocrypt(&theirs, ALICE).unwrap(), true);
     let forged = |date: &str| format!("From: {ALICE}\r\nDate: {date}\r\nAutocrypt: {header}\r\n\r\n{date}\r\n");
