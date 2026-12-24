@@ -714,6 +714,60 @@ private Q_SLOTS:
         QVERIFY(detail(QStringLiteral("s3@x.test")).signedBySender);
     }
 
+    // Our public key is in every mail we send, so anyone can send it back as
+    // their own. It must not replace the secret key in the database.
+    void ownKeyFromAStrangerKeepsTheSecret()
+    {
+        Account *ada = makeAccount(QStringLiteral("ada@x.test"), QStringLiteral("imap"));
+        Account *bob = makeAccount(QStringLiteral("bob@x.test"), QStringLiteral("imap"));
+        sync(ada);
+        sync(bob);
+        mail::Compose::queue(ada->ctx(), draft(QStringLiteral("bob@x.test"), QStringLiteral("hello"),
+                                               QStringLiteral("my key is in the header")));
+        sync(ada);
+        sync(bob); // knows Ada's key now
+
+        const QString fpr = mail::Keyring::selfFingerprint(ada->ctx());
+        const QByteArray keydata = ada->ctx().pgp.exportAutocrypt(fpr, QStringLiteral("ada@x.test"));
+        m_srv->deliver(QStringLiteral("ada@x.test"),
+                       "From: eve@x.test\r\nTo: ada@x.test\r\nSubject: hi\r\nMessage-ID: <e1@x.test>\r\nAutocrypt: "
+                           + crypto::Autocrypt::format(QStringLiteral("eve@x.test"), keydata, false)
+                           + "\r\n\r\nhi\r\n");
+        sync(ada);
+        QVERIFY(ada->ctx().db.queryInt("SELECT id FROM messages WHERE message_id='e1@x.test'"));
+
+        // A keyring that never loaded the secret must not write over it either.
+        {
+            crypto::Pgp empty;
+            MailContext &own = ada->ctx();
+            MailContext ctx{own.db, own.blobs, empty, own.config, own.ops};
+            QCOMPARE(mail::Keyring::store(ctx, keydata), QStringList{fpr});
+            QVERIFY(!empty.hasSecret(fpr));
+        }
+
+        // Started again, all that is left of the key is what was stored.
+        const int adaId = ada->id();
+        const int bobId = bob->id();
+        m_mgr = std::make_unique<AccountManager>(m_dir->path());
+        ada = m_mgr->account(adaId);
+        bob = m_mgr->account(bobId);
+        QVERIFY(ada && bob);
+        QCOMPARE(mail::Keyring::selfFingerprint(ada->ctx()), fpr);
+        QVERIFY(ada->ctx().pgp.hasSecret(fpr));
+
+        const qint64 sent = mail::Compose::queue(
+            bob->ctx(), draft(QStringLiteral("ada@x.test"), QStringLiteral("secret"), QStringLiteral("only for Ada")));
+        QVERIFY(mail::Search::detail(bob->ctx(), sent)->encrypted);
+        // The accounts were given their passwords before the restart.
+        sync(bob);
+        sync(ada);
+        const auto row = ada->ctx().db.queryInt("SELECT max(id) FROM messages WHERE encrypted=1");
+        QVERIFY(row);
+        const auto got = *mail::Search::detail(ada->ctx(), *row);
+        QVERIFY(got.bodyText.contains(QLatin1String("only for Ada")));
+        QVERIFY(got.signedBySender);
+    }
+
     // Inline PGP: armour in a text body, as older clients and hand-made
     // mail send it.
     void inlinePgp()
