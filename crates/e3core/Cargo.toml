@@ -1,0 +1,81 @@
+[package]
+name = "e3core"
+description = "The e3mail engine: storage, mail, encryption and sync, without any UI"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+anyhow = "1"
+argon2 = "0.6"
+base64 = "0.23.1"
+bytes = "1"
+chacha20poly1305 = "0.11"
+dirs = "7"
+encoding_rs = "0.8.44"
+flate2 = "1.1"
+getrandom = "0.4"
+hex = "0.4"
+hmac = "0.13"
+html5ever = "0.40.1"
+iroh = { version = "1.7", default-features = false, features = ["fast-apple-datapath", "metrics", "portmapper", "tls-aws-lc-rs"] }
+jiff = { version = "1.1.1", features = ["tzdb-bundle-always"] }
+memchr = "2.8.4"
+mime_guess = "2.0.5"
+# iroh's: SRV and MX, and it knows how to ask Android.
+n0-dns-resolver = "0.1.2"
+percent-encoding = "2.3"
+reqwest = { version = "0.13.5", default-features = false, features = ["http2", "rustls-no-provider"] }
+roxmltree = "0.21.3"
+rusqlite = { version = "0.44", features = ["bundled-sqlcipher-vendored-openssl"] }
+russh = { version = "0.66", default-features = false, features = [
+    "aws-lc-rs",
+    "cipher-aes-ctr",
+    "cipher-aes-gcm",
+    "kex-ecdh",
+    "kex-mlkem",
+    "key-ecdsa",
+    "key-encryption",
+    "key-rsa",
+] }
+russh-sftp = "4.0"
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "prefer-post-quantum", "std", "tls12"] }
+rustls-platform-verifier = "0.7.1"
+# crypto-rust needs both allow- features: Sequoia calls the backend young, and
+# its RSA and older ciphers are not constant time (ADR 0027).
+sequoia-openpgp = { version = "2.6", default-features = false, features = [
+    "crypto-rust",
+    "allow-experimental-crypto",
+    "allow-variable-time-crypto",
+    "compression",
+] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.11"
+strum = { version = "0.27", features = ["derive"] }
+tempfile = "3"
+thiserror = "2"
+tokio = { version = "1.53", features = ["fs", "io-util", "macros", "net", "rt", "sync", "time"] }
+tokio-rustls = { version = "0.26.6", default-features = false, features = ["aws_lc_rs", "tls12"] }
+tracing = "0.1"
+url = "2.5.9"
+uuid = { version = "1", features = ["v4"] }
+x509-parser = "0.18.1"
+zeroize = { version = "1", features = ["serde"] }
+
+[target.'cfg(not(target_os = "android"))'.dependencies]
+keyring = "4.2"
+
+[target.'cfg(target_os = "android")'.dependencies]
+e3android = { path = "../e3android" }
+
+[dev-dependencies]
+e3-testsupport = { path = "../e3-testsupport" }
+rcgen = "0.14.12"
+scraper = { version = "0.29.0", default-features = false }
+tokio = { version = "1.53", features = ["rt-multi-thread"] }

@@ -45,6 +45,46 @@
         <source>Use a passphrase of at least 12 characters, or a recovery code.</source>
         <translation>השתמשו בביטוי סיסמה של 12 תווים לפחות, או בקוד שחזור.</translation>
     </message>
+    <message>
+        <source>A backup is damaged: %1</source>
+        <translation>גיבוי אחד פגום: %1</translation>
+    </message>
+    <message>
+        <source>A backup is running already.</source>
+        <translation>גיבוי כבר פועל.</translation>
+    </message>
+    <message>
+        <source>Backups are not set up.</source>
+        <translation>הגיבויים לא הוגדרו.</translation>
+    </message>
+    <message>
+        <source>The address of the place is not valid.</source>
+        <translation>כתובת המקום אינה תקינה.</translation>
+    </message>
+    <message>
+        <source>The backups there are from another version of e3mail.</source>
+        <translation>הגיבויים שם נוצרו בגרסה אחרת של e3mail.</translation>
+    </message>
+    <message>
+        <source>The place cannot be reached: %1</source>
+        <translation>אי אפשר להגיע אל המקום: %1</translation>
+    </message>
+    <message>
+        <source>The place refused the sign-in: %1</source>
+        <translation>המקום דחה את ההתחברות: %1</translation>
+    </message>
+    <message>
+        <source>The place refused what the backup needs: %1</source>
+        <translation>המקום דחה את מה שהגיבוי צריך: %1</translation>
+    </message>
+    <message>
+        <source>The server&apos;s key is not the one trusted: %1</source>
+        <translation>המפתח של השרת אינו המפתח המהימן: %1</translation>
+    </message>
+    <message>
+        <source>There are no backups there.</source>
+        <translation>אין שם גיבויים.</translation>
+    </message>
 </context>
 <context>
     <name>BackupForm</name>
@@ -821,6 +861,29 @@ To: %4
     </message>
 </context>
 <context>
+    <name>Engine</name>
+    <message>
+        <source>Encryption failed: %1</source>
+        <translation>ההצפנה נכשלה: %1</translation>
+    </message>
+    <message>
+        <source>The mailbox could not be read or written: %1</source>
+        <translation>לא ניתן היה לקרוא את תיבת הדואר או לכתוב אליה: %1</translation>
+    </message>
+    <message>
+        <source>The system&apos;s keyring did not give this account&apos;s key.</source>
+        <translation>מחזיק המפתחות של המערכת לא מסר את המפתח של החשבון הזה.</translation>
+    </message>
+    <message>
+        <source>This account is guarded by a passphrase that is not the one given.</source>
+        <translation>החשבון הזה מוגן בביטוי סיסמה שונה מזה שהוזן.</translation>
+    </message>
+    <message>
+        <source>This account&apos;s key is missing or damaged. It can be restored from a backup.</source>
+        <translation>המפתח של החשבון הזה חסר או פגום. אפשר לשחזר אותו מגיבוי.</translation>
+    </message>
+</context>
+<context>
     <name>EventDialog</name>
     <message>
         <source>Edit event</source>
@@ -1378,10 +1441,6 @@ To: %4
         <translation>לא ניתן היה לשמור את הקובץ המצורף.</translation>
     </message>
     <message>
-        <source>Could not add the event.</source>
-        <translation>לא ניתן להוסיף את האירוע.</translation>
-    </message>
-    <message>
         <source>Added to the calendar.</source>
         <translation>נוסף ליומן.</translation>
     </message>
@@ -1516,6 +1575,14 @@ To: %4
     <message>
         <source>Could not write %1.</source>
         <translation>לא ניתן לכתוב את %1.</translation>
+    </message>
+    <message>
+        <source>An account could not be opened: %1</source>
+        <translation>לא ניתן היה לפתוח חשבון: %1</translation>
+    </message>
+    <message>
+        <source>The account&apos;s files could not all be removed: %1</source>
+        <translation>לא ניתן היה למחוק את כל קובצי החשבון: %1</translation>
     </message>
 </context>
 <context>
@@ -1755,6 +1822,89 @@ To: %4
     <message>
         <source>attachment</source>
         <translation>קובץ מצורף</translation>
+    </message>
+</context>
+<context>
+    <name>Net</name>
+    <message>
+        <source>%1 cannot be reached: %2</source>
+        <translation>אי אפשר להגיע אל %1: %2</translation>
+    </message>
+    <message>
+        <source>%1 closed the connection.</source>
+        <translation>%1 סגר את החיבור.</translation>
+    </message>
+    <message>
+        <source>%1 does not answer.</source>
+        <translation>%1 לא עונה.</translation>
+    </message>
+    <message>
+        <source>Incoming mail: %1</source>
+        <translation>דואר נכנס: %1</translation>
+    </message>
+    <message>
+        <source>It has expired.</source>
+        <translation>פג תוקפה.</translation>
+    </message>
+    <message>
+        <source>It is for another server.</source>
+        <translation>היא מיועדת לשרת אחר.</translation>
+    </message>
+    <message>
+        <source>It is not signed by an authority this device knows.</source>
+        <translation>היא לא חתומה בידי רשות שהמכשיר הזה מכיר.</translation>
+    </message>
+    <message>
+        <source>It is not valid yet.</source>
+        <translation>היא עדיין לא בתוקף.</translation>
+    </message>
+    <message>
+        <source>It was revoked.</source>
+        <translation>היא נשללה.</translation>
+    </message>
+    <message>
+        <source>Outgoing mail: %1</source>
+        <translation>דואר יוצא: %1</translation>
+    </message>
+    <message>
+        <source>The certificate of %1 is not the one you trusted.</source>
+        <translation>התעודה של %1 אינה זו שאישרתם.</translation>
+    </message>
+    <message>
+        <source>The certificate of %1 is not trusted.</source>
+        <translation>התעודה של %1 אינה מהימנה.</translation>
+    </message>
+    <message>
+        <source>The message is too large.</source>
+        <translation>ההודעה גדולה מדי.</translation>
+    </message>
+    <message>
+        <source>The name or the password has characters that cannot be sent.</source>
+        <translation>בשם או בסיסמה יש תווים שאי אפשר לשלוח.</translation>
+    </message>
+    <message>
+        <source>The server does not offer %1.</source>
+        <translation>השרת אינו מציע %1.</translation>
+    </message>
+    <message>
+        <source>The server does not speak %1. It answered: %2</source>
+        <translation>השרת אינו מדבר %1. הוא ענה: %2</translation>
+    </message>
+    <message>
+        <source>The server refused %1: %2</source>
+        <translation>השרת דחה את %1: %2</translation>
+    </message>
+    <message>
+        <source>The server refused every recipient.</source>
+        <translation>השרת דחה את כל הנמענים.</translation>
+    </message>
+    <message>
+        <source>The server refused the sign-in: %1</source>
+        <translation>השרת דחה את ההתחברות: %1</translation>
+    </message>
+    <message>
+        <source>The web service cannot be reached: %1</source>
+        <translation>אי אפשר להגיע אל שירות הרשת: %1</translation>
     </message>
 </context>
 <context>
@@ -2366,10 +2516,6 @@ To: %4
     <message>
         <source>Devices</source>
         <translation>מכשירים</translation>
-    </message>
-    <message>
-        <source>This build of e3mail cannot sync with other devices.</source>
-        <translation>גרסה זו של e3mail אינה יכולה להסתנכרן עם מכשירים אחרים.</translation>
     </message>
     <message>
         <source>“%1” removed this device from the account, so they no longer sync. Mail still arrives here from the server.</source>
@@ -3129,12 +3275,12 @@ To: %4
         <translation>המכשיר האחר שלח משהו לא צפוי.</translation>
     </message>
     <message>
-        <source>A file arrived damaged.</source>
-        <translation>קובץ הגיע פגום.</translation>
-    </message>
-    <message>
         <source>The copy of the mailbox arrived damaged.</source>
         <translation>העותק של תיבת הדואר הגיע פגום.</translation>
+    </message>
+    <message>
+        <source>The code is not valid any more. Ask for a new one.</source>
+        <translation>הקוד כבר אינו תקף. בקשו קוד חדש.</translation>
     </message>
 </context>
 <context>
@@ -3154,10 +3300,6 @@ To: %4
     <message>
         <source>Pairing was refused on this device.</source>
         <translation>הצימוד נדחה במכשיר הזה.</translation>
-    </message>
-    <message>
-        <source>A file asked for is not here.</source>
-        <translation>קובץ שהתבקש אינו כאן.</translation>
     </message>
     <message>
         <source>A file here is damaged; the copy was stopped.</source>

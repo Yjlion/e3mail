@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import E3mail
+import E3mail.Engine
 
 // Setup's "Restore from a backup" (ADR 0020).
 Dialog {

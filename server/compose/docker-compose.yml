@@ -63,5 +63,9 @@ services:
     image: atmoz/sftp:alpine
     container_name: e3mail-test-sftp
     command: e3:pw:::backup
+    # In its chroot there is no /proc, so sshd closes every descriptor there
+    # could be, one by one. Where Docker allows a billion, that never ends.
+    ulimits:
+      nofile: 1024
     ports:
       - "127.0.0.1:12222:22"

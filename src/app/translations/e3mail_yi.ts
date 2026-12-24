@@ -45,6 +45,46 @@
         <source>Use a passphrase of at least 12 characters, or a recovery code.</source>
         <translation>ניצט אַ פּאַראָל־זאַץ פֿון כאָטש 12 צייכנס, אָדער אַ צוריקקריג־קאָד.</translation>
     </message>
+    <message>
+        <source>A backup is damaged: %1</source>
+        <translation>אַ זיכערונג איז צעבראָכן: %1</translation>
+    </message>
+    <message>
+        <source>A backup is running already.</source>
+        <translation>אַ זיכערונג לויפֿט שוין.</translation>
+    </message>
+    <message>
+        <source>Backups are not set up.</source>
+        <translation>זיכערונגען זענען נישט אײַנגעשטעלט.</translation>
+    </message>
+    <message>
+        <source>The address of the place is not valid.</source>
+        <translation>דער אַדרעס פֿונעם אָרט איז נישט גילטיק.</translation>
+    </message>
+    <message>
+        <source>The backups there are from another version of e3mail.</source>
+        <translation>די זיכערונגען דאָרט זענען פֿון אַן אַנדער ווערסיע פֿון e3mail.</translation>
+    </message>
+    <message>
+        <source>The place cannot be reached: %1</source>
+        <translation>מע קען נישט דערגרייכן דעם אָרט: %1</translation>
+    </message>
+    <message>
+        <source>The place refused the sign-in: %1</source>
+        <translation>דער אָרט האָט אָפּגעזאָגט דאָס אַרײַנגיין: %1</translation>
+    </message>
+    <message>
+        <source>The place refused what the backup needs: %1</source>
+        <translation>דער אָרט האָט אָפּגעזאָגט וואָס די זיכערונג דאַרף: %1</translation>
+    </message>
+    <message>
+        <source>The server&apos;s key is not the one trusted: %1</source>
+        <translation>דער שליסל פֿונעם סערווער איז נישט דער באַגלייבטער: %1</translation>
+    </message>
+    <message>
+        <source>There are no backups there.</source>
+        <translation>דאָרט זענען נישטאָ קיין זיכערונגען.</translation>
+    </message>
 </context>
 <context>
     <name>BackupForm</name>
@@ -821,6 +861,29 @@ To: %4
     </message>
 </context>
 <context>
+    <name>Engine</name>
+    <message>
+        <source>Encryption failed: %1</source>
+        <translation>די פֿאַרשיפֿרירונג איז דורכגעפֿאַלן: %1</translation>
+    </message>
+    <message>
+        <source>The mailbox could not be read or written: %1</source>
+        <translation>מע האָט ניט געקענט לייענען אָדער שרײַבן דעם בריווקאַסטן: %1</translation>
+    </message>
+    <message>
+        <source>The system&apos;s keyring did not give this account&apos;s key.</source>
+        <translation>דער שליסל־רינג פֿון דער סיסטעם האָט ניט געגעבן דעם שליסל פֿון דעם חשבון.</translation>
+    </message>
+    <message>
+        <source>This account is guarded by a passphrase that is not the one given.</source>
+        <translation>דער חשבון איז באַשיצט מיט אַן אַנדער פּאַראָל־זאַץ ווי דער אַרײַנגעגעבענער.</translation>
+    </message>
+    <message>
+        <source>This account&apos;s key is missing or damaged. It can be restored from a backup.</source>
+        <translation>דער שליסל פֿון דעם חשבון פֿעלט אָדער איז צעבראָכן. מע קען אים צוריקשטעלן פֿון אַ זיכערונג.</translation>
+    </message>
+</context>
+<context>
     <name>EventDialog</name>
     <message>
         <source>Edit event</source>
@@ -1378,10 +1441,6 @@ To: %4
         <translation>מע האָט ניט געקענט אָפּהיטן די בײַלאַגע.</translation>
     </message>
     <message>
-        <source>Could not add the event.</source>
-        <translation>מע האָט נישט געקענט צוגעבן די געשעעניש.</translation>
-    </message>
-    <message>
         <source>Added to the calendar.</source>
         <translation>צוגעגעבן צום קאַלענדאַר.</translation>
     </message>
@@ -1516,6 +1575,14 @@ To: %4
     <message>
         <source>Could not write %1.</source>
         <translation>מע האָט נישט געקענט שרײַבן %1.</translation>
+    </message>
+    <message>
+        <source>An account could not be opened: %1</source>
+        <translation>מע האָט ניט געקענט עפֿענען אַ חשבון: %1</translation>
+    </message>
+    <message>
+        <source>The account&apos;s files could not all be removed: %1</source>
+        <translation>מע האָט ניט געקענט אויסמעקן אַלע טעקעס פֿונעם חשבון: %1</translation>
     </message>
 </context>
 <context>
@@ -1755,6 +1822,89 @@ To: %4
     <message>
         <source>attachment</source>
         <translation>בײַלאַגע</translation>
+    </message>
+</context>
+<context>
+    <name>Net</name>
+    <message>
+        <source>%1 cannot be reached: %2</source>
+        <translation>מע קען נישט דערגרייכן %1: %2</translation>
+    </message>
+    <message>
+        <source>%1 closed the connection.</source>
+        <translation>%1 האָט פֿאַרמאַכט די פֿאַרבינדונג.</translation>
+    </message>
+    <message>
+        <source>%1 does not answer.</source>
+        <translation>%1 ענטפֿערט נישט.</translation>
+    </message>
+    <message>
+        <source>Incoming mail: %1</source>
+        <translation>אַרײַנקומענדיקע פּאָסט: %1</translation>
+    </message>
+    <message>
+        <source>It has expired.</source>
+        <translation>ער איז אויסגעגאַנגען.</translation>
+    </message>
+    <message>
+        <source>It is for another server.</source>
+        <translation>ער איז פֿאַר אַן אַנדער סערווער.</translation>
+    </message>
+    <message>
+        <source>It is not signed by an authority this device knows.</source>
+        <translation>ער איז נישט אונטערגעשריבן פֿון אַ מאַכט וואָס דער מכשיר קען.</translation>
+    </message>
+    <message>
+        <source>It is not valid yet.</source>
+        <translation>ער איז נאָך נישט גילטיק.</translation>
+    </message>
+    <message>
+        <source>It was revoked.</source>
+        <translation>מע האָט אים צוריקגערופֿן.</translation>
+    </message>
+    <message>
+        <source>Outgoing mail: %1</source>
+        <translation>אַרויסגייענדיקע פּאָסט: %1</translation>
+    </message>
+    <message>
+        <source>The certificate of %1 is not the one you trusted.</source>
+        <translation>דער סערטיפֿיקאַט פֿון %1 איז נישט דער וואָס איר האָט באַגלייבט.</translation>
+    </message>
+    <message>
+        <source>The certificate of %1 is not trusted.</source>
+        <translation>דער סערטיפֿיקאַט פֿון %1 ווערט נישט געגלייבט.</translation>
+    </message>
+    <message>
+        <source>The message is too large.</source>
+        <translation>דער בריוו איז צו גרויס.</translation>
+    </message>
+    <message>
+        <source>The name or the password has characters that cannot be sent.</source>
+        <translation>אינעם נאָמען אָדער פּאַראָל זענען דאָ צייכנס וואָס מע קען נישט שיקן.</translation>
+    </message>
+    <message>
+        <source>The server does not offer %1.</source>
+        <translation>דער סערווער באָט נישט אָן %1.</translation>
+    </message>
+    <message>
+        <source>The server does not speak %1. It answered: %2</source>
+        <translation>דער סערווער רעדט נישט %1. ער האָט געענטפֿערט: %2</translation>
+    </message>
+    <message>
+        <source>The server refused %1: %2</source>
+        <translation>דער סערווער האָט אָפּגעזאָגט %1: %2</translation>
+    </message>
+    <message>
+        <source>The server refused every recipient.</source>
+        <translation>דער סערווער האָט אָפּגעזאָגט אַלע אָנבאַקומערס.</translation>
+    </message>
+    <message>
+        <source>The server refused the sign-in: %1</source>
+        <translation>דער סערווער האָט אָפּגעזאָגט דאָס אַרײַנגיין: %1</translation>
+    </message>
+    <message>
+        <source>The web service cannot be reached: %1</source>
+        <translation>מע קען נישט דערגרייכן די וועב־דינסט: %1</translation>
     </message>
 </context>
 <context>
@@ -2366,10 +2516,6 @@ To: %4
     <message>
         <source>Devices</source>
         <translation>מכשירים</translation>
-    </message>
-    <message>
-        <source>This build of e3mail cannot sync with other devices.</source>
-        <translation>די ווערסיע פֿון e3mail קען זיך ניט סינכראָניזירן מיט אַנדערע מכשירים.</translation>
     </message>
     <message>
         <source>“%1” removed this device from the account, so they no longer sync. Mail still arrives here from the server.</source>
@@ -3129,12 +3275,12 @@ To: %4
         <translation>דער אַנדערער מכשיר האָט געשיקט עפּעס אומגעריכטס.</translation>
     </message>
     <message>
-        <source>A file arrived damaged.</source>
-        <translation>אַ טעקע איז אָנגעקומען צעבראָכן.</translation>
-    </message>
-    <message>
         <source>The copy of the mailbox arrived damaged.</source>
         <translation>די קאָפּיע פֿונעם בריווקאַסטן איז אָנגעקומען צעבראָכן.</translation>
+    </message>
+    <message>
+        <source>The code is not valid any more. Ask for a new one.</source>
+        <translation>דער קאָד איז מער נישט גילטיק. בעט אַ נײַעם.</translation>
     </message>
 </context>
 <context>
@@ -3154,10 +3300,6 @@ To: %4
     <message>
         <source>Pairing was refused on this device.</source>
         <translation>די פֿאַרבינדונג איז אָפּגעזאָגט געוואָרן אויף דעם מכשיר.</translation>
-    </message>
-    <message>
-        <source>A file asked for is not here.</source>
-        <translation>אַ פֿאַרלאַנגטע טעקע איז ניטאָ דאָ.</translation>
     </message>
     <message>
         <source>A file here is damaged; the copy was stopped.</source>

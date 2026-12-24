@@ -45,6 +45,46 @@
         <source>Use a passphrase of at least 12 characters, or a recovery code.</source>
         <translation>Используйте парольную фразу не короче 12 символов или код восстановления.</translation>
     </message>
+    <message>
+        <source>A backup is damaged: %1</source>
+        <translation>Резервная копия повреждена: %1</translation>
+    </message>
+    <message>
+        <source>A backup is running already.</source>
+        <translation>Резервное копирование уже выполняется.</translation>
+    </message>
+    <message>
+        <source>Backups are not set up.</source>
+        <translation>Резервное копирование не настроено.</translation>
+    </message>
+    <message>
+        <source>The address of the place is not valid.</source>
+        <translation>Адрес места хранения неверен.</translation>
+    </message>
+    <message>
+        <source>The backups there are from another version of e3mail.</source>
+        <translation>Резервные копии там сделаны другой версией e3mail.</translation>
+    </message>
+    <message>
+        <source>The place cannot be reached: %1</source>
+        <translation>Место хранения недоступно: %1</translation>
+    </message>
+    <message>
+        <source>The place refused the sign-in: %1</source>
+        <translation>Место хранения отклонило вход: %1</translation>
+    </message>
+    <message>
+        <source>The place refused what the backup needs: %1</source>
+        <translation>Место хранения отказало в том, что нужно для резервной копии: %1</translation>
+    </message>
+    <message>
+        <source>The server&apos;s key is not the one trusted: %1</source>
+        <translation>Ключ сервера — не тот, которому вы доверяете: %1</translation>
+    </message>
+    <message>
+        <source>There are no backups there.</source>
+        <translation>Там нет резервных копий.</translation>
+    </message>
 </context>
 <context>
     <name>BackupForm</name>
@@ -827,6 +867,29 @@ To: %4
     </message>
 </context>
 <context>
+    <name>Engine</name>
+    <message>
+        <source>Encryption failed: %1</source>
+        <translation>Не удалось зашифровать: %1</translation>
+    </message>
+    <message>
+        <source>The mailbox could not be read or written: %1</source>
+        <translation>Не удалось прочитать или записать ящик: %1</translation>
+    </message>
+    <message>
+        <source>The system&apos;s keyring did not give this account&apos;s key.</source>
+        <translation>Системное хранилище ключей не выдало ключ этой учётной записи.</translation>
+    </message>
+    <message>
+        <source>This account is guarded by a passphrase that is not the one given.</source>
+        <translation>Эта учётная запись защищена другой парольной фразой, не той, что введена.</translation>
+    </message>
+    <message>
+        <source>This account&apos;s key is missing or damaged. It can be restored from a backup.</source>
+        <translation>Ключ этой учётной записи отсутствует или повреждён. Его можно восстановить из резервной копии.</translation>
+    </message>
+</context>
+<context>
     <name>EventDialog</name>
     <message>
         <source>Edit event</source>
@@ -1385,10 +1448,6 @@ To: %4
         <translation>Не удалось сохранить вложение.</translation>
     </message>
     <message>
-        <source>Could not add the event.</source>
-        <translation>Не удалось добавить событие.</translation>
-    </message>
-    <message>
         <source>Added to the calendar.</source>
         <translation>Добавлено в календарь.</translation>
     </message>
@@ -1531,6 +1590,14 @@ To: %4
     <message>
         <source>Could not write %1.</source>
         <translation>Не удалось записать %1.</translation>
+    </message>
+    <message>
+        <source>An account could not be opened: %1</source>
+        <translation>Не удалось открыть учётную запись: %1</translation>
+    </message>
+    <message>
+        <source>The account&apos;s files could not all be removed: %1</source>
+        <translation>Не удалось удалить все файлы учётной записи: %1</translation>
     </message>
 </context>
 <context>
@@ -1773,6 +1840,89 @@ To: %4
     <message>
         <source>attachment</source>
         <translation>вложение</translation>
+    </message>
+</context>
+<context>
+    <name>Net</name>
+    <message>
+        <source>%1 cannot be reached: %2</source>
+        <translation>%1 недоступен: %2</translation>
+    </message>
+    <message>
+        <source>%1 closed the connection.</source>
+        <translation>%1 закрыл соединение.</translation>
+    </message>
+    <message>
+        <source>%1 does not answer.</source>
+        <translation>%1 не отвечает.</translation>
+    </message>
+    <message>
+        <source>Incoming mail: %1</source>
+        <translation>Входящая почта: %1</translation>
+    </message>
+    <message>
+        <source>It has expired.</source>
+        <translation>Срок его действия истёк.</translation>
+    </message>
+    <message>
+        <source>It is for another server.</source>
+        <translation>Он выдан для другого сервера.</translation>
+    </message>
+    <message>
+        <source>It is not signed by an authority this device knows.</source>
+        <translation>Он не подписан известным этому устройству центром.</translation>
+    </message>
+    <message>
+        <source>It is not valid yet.</source>
+        <translation>Он ещё не действует.</translation>
+    </message>
+    <message>
+        <source>It was revoked.</source>
+        <translation>Он отозван.</translation>
+    </message>
+    <message>
+        <source>Outgoing mail: %1</source>
+        <translation>Исходящая почта: %1</translation>
+    </message>
+    <message>
+        <source>The certificate of %1 is not the one you trusted.</source>
+        <translation>Сертификат %1 — не тот, которому вы доверились.</translation>
+    </message>
+    <message>
+        <source>The certificate of %1 is not trusted.</source>
+        <translation>Сертификату %1 нет доверия.</translation>
+    </message>
+    <message>
+        <source>The message is too large.</source>
+        <translation>Сообщение слишком большое.</translation>
+    </message>
+    <message>
+        <source>The name or the password has characters that cannot be sent.</source>
+        <translation>В имени или пароле есть символы, которые нельзя отправить.</translation>
+    </message>
+    <message>
+        <source>The server does not offer %1.</source>
+        <translation>Сервер не поддерживает %1.</translation>
+    </message>
+    <message>
+        <source>The server does not speak %1. It answered: %2</source>
+        <translation>Сервер не понимает %1. Он ответил: %2</translation>
+    </message>
+    <message>
+        <source>The server refused %1: %2</source>
+        <translation>Сервер отклонил %1: %2</translation>
+    </message>
+    <message>
+        <source>The server refused every recipient.</source>
+        <translation>Сервер отклонил всех получателей.</translation>
+    </message>
+    <message>
+        <source>The server refused the sign-in: %1</source>
+        <translation>Сервер отклонил вход: %1</translation>
+    </message>
+    <message>
+        <source>The web service cannot be reached: %1</source>
+        <translation>Веб-служба недоступна: %1</translation>
     </message>
 </context>
 <context>
@@ -2386,10 +2536,6 @@ To: %4
     <message>
         <source>Devices</source>
         <translation>Устройства</translation>
-    </message>
-    <message>
-        <source>This build of e3mail cannot sync with other devices.</source>
-        <translation>Эта сборка e3mail не умеет синхронизироваться с другими устройствами.</translation>
     </message>
     <message>
         <source>“%1” removed this device from the account, so they no longer sync. Mail still arrives here from the server.</source>
@@ -3150,12 +3296,12 @@ To: %4
         <translation>Другое устройство прислало что-то неожиданное.</translation>
     </message>
     <message>
-        <source>A file arrived damaged.</source>
-        <translation>Файл пришёл повреждённым.</translation>
-    </message>
-    <message>
         <source>The copy of the mailbox arrived damaged.</source>
         <translation>Копия ящика пришла повреждённой.</translation>
+    </message>
+    <message>
+        <source>The code is not valid any more. Ask for a new one.</source>
+        <translation>Код больше не действует. Попросите новый.</translation>
     </message>
 </context>
 <context>
@@ -3175,10 +3321,6 @@ To: %4
     <message>
         <source>Pairing was refused on this device.</source>
         <translation>Привязка отклонена на этом устройстве.</translation>
-    </message>
-    <message>
-        <source>A file asked for is not here.</source>
-        <translation>Запрошенного файла здесь нет.</translation>
     </message>
     <message>
         <source>A file here is damaged; the copy was stopped.</source>

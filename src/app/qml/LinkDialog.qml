@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import E3mail
+import E3mail.Engine
 
 // Following a link is a decision the user makes, not one a message makes:
 // show the real target first.

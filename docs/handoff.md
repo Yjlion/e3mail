@@ -3,6 +3,51 @@
 Updated with what each piece of work taught, not with what was planned. It is
 blunt about gaps on purpose; keep it that way.
 
+## Start here (2026-12-23)
+
+**e3mail is the Rust engine under the QML app.** The C++ engine, its CLI and
+its tests are deleted; the tag `v0.4.2` or any commit before the cutover has
+them. The sections up to "Known gaps" are about the C++ version unless they
+speak of the app's QML, Android or the packages. What each part of the rewrite
+taught is in the sections called "The Rust rewrite: …" near the end; the last
+one covers the app, Android, the packages and the cutover.
+
+**Decided, not to be asked again:** the QML views stay and are bound through
+cxx-qt (0026), Sequoia (0027), no v0.4 data and no syncing with C++ devices
+(0028), tokio (0029), and the engine returns typed results that the app puts
+into words (0030).
+
+**Work on it:** the commands are in [CLAUDE.md](../CLAUDE.md). For the live
+passes:
+
+```sh
+cargo build -p e3-cli
+(cd server/compose && docker compose --profile backup up -d --build)
+scripts/e2e.py; scripts/p2p-e2e.py; scripts/backup-e2e.py
+```
+
+**For the person to do:**
+- Release 0.5.0, when it should be. [RELEASE-0.5.0.md](RELEASE-0.5.0.md) is a
+  draft of the notes. Accounts of v0.4 must be set up again.
+- Decide whether to release the C++ version once more. `main` has the fix for
+  the loss of our own secret key
+  ([#30](https://github.com/Yjlion/e3mail/pull/30), merged 2026-12-24), but no
+  release does. Such a release has to be made from `e0fbe69`, before the Rust
+  version is merged.
+
+**Never tried:** a real phone, a real keyring (macOS, Windows, Secret
+Service, Android's Keystore beyond the emulator's boot), real Google, Microsoft
+or AWS accounts, two real machines, a large mailbox, typing with an input
+method on a real display, and installing the packages.
+
+**Known weaknesses:**
+- Sequoia's Rust backend is marked experimental upstream. Two timing
+  advisories concern what it is built on (`rsa`, `crypto-bigint`), not what our
+  own keys use; `deny.toml` says why they are passed over. Look again
+  before letting people import keys of their own.
+- **The macOS jobs are optional** in `ci.yml`, as GitHub is at times short of
+  runners: a failure there does not fail the run, so look at the job itself.
+
 ## State (v0.1.0, 2026-10-05)
 
 Phases 0–7 of [DESIGN.md](DESIGN.md) are done: the engine, the desktop app, the
@@ -1645,6 +1690,12 @@ which is from before this change: without a `.dmg`.
 
 ## Our secret key, overwritten from a mail header (2026-12-22)
 
+This is about the C++ version, its last two notes included. The Rust engine has
+the same guard, behind another: `store` in `mail/keyring.rs` first loads what is
+stored, and so keeps the secret. That hid that no Rust test covered the guard
+itself, until it was broken on purpose at this merge; `mail/tests/threats.rs`
+covers both now.
+
 Found by reading, while the engine was rewritten in Rust (branch
 `rust-rewrite`), then reproduced by a test. Versions up to v0.4.1 have it.
 
@@ -2035,6 +2086,446 @@ runners.** "Temporary failure resolving 'azure.archive.ubuntu.com'" took
 out a release and two CI runs on 2026-11-11 while GitHub's status page
 said all was well. Re-run the failed jobs later before changing anything.
 
+## The Rust rewrite: phase 0 (2026-12-22)
+
+The person asked for a rewrite in Rust. They chose a parallel clean rewrite,
+Sequoia for OpenPGP, and a clean break in formats. The QML views stay, bound
+through cxx-qt ([ADRs 0026–0030](adr/README.md)). Nothing of the rewrite is
+in the tree yet besides these ADRs; the spikes were throwaway.
+
+**What the spikes showed (Debian 13 container, Rust 1.100):**
+- **Slint 1.19 was tried for the UI and dropped.**
+  - What worked: it shapes Arabic and Hebrew and orders mixed bidi lines
+    correctly. Its `StyledText` showed bold, italic, links, code, colour,
+    lists, quotes and inline images in both directions.
+  - What failed: IME composition reaches only its plain `TextInput`, so a
+    rich composer would lose Chinese and Japanese input.
+  - Also seen: `StyledText` dropped bold at the very start or end of a
+    block.
+- **Sequoia 2.6 needs settings to interoperate with GnuPG 2.4.** With its
+  defaults, gpg fails with `packet(1) with unknown version 6`. Keys must be
+  made with `Profile::RFC4880` and advertise only SEIPDv1. With both, mail
+  round-tripped with gpg both ways, signatures included (ADR 0027).
+- **The database layer builds.** rusqlite's bundled SQLCipher, with vendored
+  OpenSSL, encrypts the file; FTS5 with `unicode61 remove_diacritics 2`
+  matches.
+- **cxx-qt works with QML (0.10, against Qt 6.8.2, offscreen).** A Rust
+  `QObject` exposed a property, an invokable (called as `markAllRead` from
+  QML), and a signal emitted from a worker thread through
+  `CxxQtThread::queue`. A Rust `QAbstractListModel` with named roles fed a
+  `ListView`. UTF-8 in German, Arabic and Japanese came through intact.
+  Qt printed three `QThreadStorage` warnings at exit; their cause is not
+  understood yet.
+
+**Not verified:**
+- cxx-qt under CMake + Corrosion (the spike built with Cargo alone);
+- anything on Android, Windows or macOS;
+- the slimmed app's dependencies on CI.
+
+**Traps in this container:**
+- No sudo, fonts, pkg-config, make, ranlib, g++ or Qt: all were unpacked
+  from Debian packages into a local sysroot.
+- `/tmp` is a 2.9 GB tmpfs, and a cxx-qt build fills it. Keep
+  `CARGO_TARGET_DIR` and `TMPDIR` on disk.
+- cxx-qt-build runs qmake, moc and qmlcachegen with an empty environment, so
+  a relocated Qt needs wrapper scripts that set `LD_LIBRARY_PATH`.
+
+## The Rust rewrite: storage and MIME (2026-12-22)
+
+Phases 1 and 2 are in `crates/e3core`: `util`, `store`, sealing, and `mime`.
+Nothing uses them yet; the app and CLI are still the C++ ones.
+
+**Fixed on the way (the C++ version still has these):**
+- A database with a newer schema than the program knows is refused, not
+  written to.
+- A line break in a name or file name becomes a space, so it cannot add a
+  header to an outgoing message.
+- Encoded words split in the middle of a character are joined before
+  decoding.
+
+**What reading HTML taught:**
+- **A conforming HTML parser is a way to hang the app.** The plan said
+  `ammonia`, but it cannot rename tags or turn layout tables into blocks.
+  `scraper` (html5ever's tree) could, and took a minute in a debug build for
+  50,000 nested `<div>`s: the tree builder walks its open elements for every
+  tag. Only html5ever's *tokenizer* is used now. The nesting is our own
+  (`mime/markup.rs`), at most 256 deep; deeper tags are ignored, not their
+  text.
+- **The tokenizer has one such trap too.** It compares each attribute with
+  all before it: one tag with 100,000 took 9.5 s in a release build. Tags are
+  measured before it sees them, and cut after 256 attributes. A test feeds
+  about a megabyte of each hostile shape we thought of.
+- The nesting differs from a browser's in odd cases (nothing is moved out of
+  a table, for one). That can change how broken mail looks, not what is let
+  through: only known tags and attributes are written, whatever the nesting.
+  The tests check the output with a different parser (`scraper`).
+
+**Lost against ICU:** `encoding_rs` knows the web's charsets. UTF-7, HZ,
+ISO-2022-KR and the DOS code pages other than 866 are no longer decoded, and
+come out as garbage. No such mail has been looked for.
+
+**Not ported yet from `tst_mime`:** the month and day patterns (they belong
+to the app) and the preview that skips quotes (with ingest).
+
+**Not verified:** `rust.yml` has never run, as the branch is not pushed. So
+nothing here has been built on Windows or macOS.
+
+## The Rust rewrite: OpenPGP (2026-12-22)
+
+Phase 3: `crypto/pgp.rs` on Sequoia, and `crypto/autocrypt.rs`. The suite runs
+against GnuPG 2.4.7 here, both ways: encrypted and signed in every
+compression gpg has, detached, cleartext, and with hidden recipients.
+
+- **Hidden recipients need no workaround.** RNP gave up after the first
+  session key packet, so the C++ version reorders them. Sequoia hands over
+  all of them.
+- **A key from a mail header cannot bring a secret.** `import` takes only
+  the public part; `import_secret` is for the database and backups. Merging
+  in Sequoia prefers the newcomer's secret, and fingerprints are public, so
+  one function for both would let a stranger's header replace our own secret
+  key in memory. A test tries it.
+- **The primary key signs.** Sequoia's `general_purpose` key signs with a
+  subkey, which the minimal key in an Autocrypt header has no room for:
+  peers could not have checked our signatures.
+- A message that was changed or cut short is an error, with no text.
+
+**Worth knowing before a release:** Sequoia marks its pure-Rust backend
+experimental and not constant time, and wants both acknowledged by feature
+flags. What our own keys use (Ed25519, X25519, AES) is meant to be constant
+time in those crates; RSA, which only an imported key would use, is not.
+Nobody has audited this ([ADR 0027](adr/0027-openpgp-through-sequoia.md),
+amended).
+
+The gpg tests skip themselves where gpg is missing, unless
+`E3MAIL_REQUIRE_GPG` is set, as on the Linux CI job.
+
+## The Rust rewrite: transports (2026-12-22)
+
+Phase 4: `net` (SMTP, IMAP, POP3, SASL, TLS with pinning, OAuth), and
+`crates/e3-testsupport` with the fake mail and OAuth servers. FakeCloud is
+left for the backups, its only user. `tst_net` and `tst_oauth` are ported.
+
+- **Giving up is dropping the future.** The `abort` callbacks and quarter
+  second ticks of trap 38 are gone; an IDLE takes a future to stop it.
+- **The timeout is for silence, not for the whole wait.** The C++ version
+  gave a large message two minutes in all, however steadily it came. A
+  server gets ten minutes to accept a message after DATA: giving up sooner
+  sends it twice.
+- **rustls deprecates its `ring` provider** for having no post-quantum key
+  exchange, so TLS uses `aws-lc-rs`, which is a C library to build. Not tried
+  on Windows, macOS or Android yet.
+- **OAuth's browser part is ours**, about a hundred lines, in place of
+  QtNetworkAuth. A request with a wrong state no longer ends the sign-in: it
+  is told no, and the browser's own answer still counts. Any page could have
+  ended it before.
+
+**Behaves differently from the C++ version, on purpose:**
+- A server that says it is busy (`[UNAVAILABLE]`, `[IN-USE]` and the like) at
+  sign-in is no longer taken for a wrong password.
+- IMAP that greets with PREAUTH when STARTTLS was asked for is refused:
+  someone on the path could say so to keep the connection in cleartext.
+- POP3 asks for capabilities under TLS, not before it.
+- EHLO never names this device; the C++ version sent the host name if it had
+  a dot.
+- Line breaks in addresses, names and passwords are refused, not sent.
+- A short message that a server sends as a quoted string is read, where it
+  counted as deleted.
+
+**Not verified:** a real server. `scripts/e2e.py` needs the CLI (phase 7).
+
+## The Rust rewrite: the mail domain (2026-12-22)
+
+Phase 5: `crates/e3core/src/mail`. Two halves, committed apart: what only
+reads and writes formats (iCal, vCard, cards, layout), then everything that
+changes the mailbox. The tests run whole mailboxes that write to each other
+through a post office in memory (`mail/tests`), without a network.
+
+- **One change is one transaction.** Writers take a `Write`, which only
+  `Mailbox::write` hands out; an error rolls all of it back. A step that may
+  fail alone (a receipt, a SecureJoin answer) runs in a savepoint.
+- **The core has no sentences** (ADR 0030). What goes into a mail, such as
+  "Alice invites you", comes from the app through the `Words` trait.
+- **The safeguards were broken on purpose**, one at a time, to see a test
+  fail. That found one gap: nothing sent an encrypted but unsigned SecureJoin
+  step. It does now.
+
+**A bug in the released C++ version, found by reading it, not reproduced:**
+`Keyring::store` writes the public half of a key from a mail header over the
+stored row, also when that row is our own secret key. So anyone who sends us
+our own public key in their `Autocrypt` header makes our secret key vanish
+from the database: mail stays readable until the next start, and not after.
+Our public key is in every mail we send. The Rust version keeps the secret,
+and a test restarts to see it. (Since reproduced, and fixed in C++ by #30.)
+
+**Behaves differently from the C++ version, on purpose:**
+- Reminders set more than two days ahead fire. In C++ they never did.
+- On encrypted mail, SecureJoin headers count only from inside the
+  encryption, and gossiped keys only for people in To and Cc.
+- A message that cannot be decrypted has an empty body and the reason beside
+  it, not a sentence in the body.
+- If the account's own key is recorded but unreadable, that is an error, not
+  a reason to make a new key.
+- Saving an event and queuing its invitations happen together. Our own alarm
+  is not sent to the guests, and theirs does not replace ours.
+- Search ignores words without a letter or digit; `%` and `_` typed into the
+  address book mean themselves.
+- `.eml` and mbox files can be imported, which is new. Old mail comes in read
+  and out of the Inbox, and makes nobody known.
+
+**Left for phase 6:** device sync through the mailbox (such mail is stored
+hidden and not applied), replaying other devices' operations when a message
+arrives late, server retention, and the cases of `tst_engine` that need a
+server. **Left for the app:** signature names sorted by the language's rules
+(the core sorts by lower case), and the wording of dates and repeat rules.
+
+## The Rust rewrite: device sync (2026-12-22)
+
+The first part of phase 6: `crates/e3core/src/sync`. Replaying ops, the
+session between two connected devices, and sync through the mailbox. Iroh
+and pairing are not there yet.
+
+- **The session does no I/O.** Events go in, and what to send comes out, so
+  the tests carry messages between two mailboxes by hand and can lose them.
+- **Each mechanism was broken once on purpose** (18 of them), as the plan
+  asks. Four went unnoticed at first: changes and removals of one contact or
+  event arriving out of order, and a setting that is not shared. They have
+  tests now.
+
+**Behaves differently from the C++ version, on purpose:**
+- What was asked of a device that then went away is asked for again. C++
+  asked once, so such a message arrived only if the server still had it.
+- An op counts as delivered when the other device says so, not when it was
+  sent. C++ could leave out of its sync mail what had been lost on the way.
+- A newly paired device mails its own changes from the first one. In C++ it
+  inherits the other device's count of what was mailed, and keeps quiet until
+  it has made as many changes itself (by reading; not reproduced).
+- Pairing an endpoint again under a new device id replaces the old entry. The
+  unique index would have failed the whole batch, for good.
+- Mail read or thrown away on another device is not announced as new here.
+- `X-E3-Sync` hides a message only if it is from our own address, and the
+  changes in it are not kept as message text.
+- A message that cannot be decrypted keeps its original, whatever the
+  setting says: the server's copy is deleted, so it would be lost.
+
+## The Rust rewrite: accounts and the mail worker (2026-12-22)
+
+The second part of phase 6: `crates/e3core/src/engine`. Keys at rest,
+secrets, settings and finding them, one tokio task per account, and the list
+of accounts. Devices follow in the next section.
+
+Reading the C++ for this turned up several ways to lose mail or access to
+it. All were found by reading and none was reproduced; the C++ is unchanged.
+In Rust each has a test:
+
+- Keyring entries were named after the account's number, so two data
+  directories on one machine shared them, and the second overwrote the first
+  one's database key. Names are random now, or start with the device id.
+- An account that did not open once (a locked keyring) was missing from
+  `accounts.json` at the next save. It now stays on the list, as closed.
+- A missing or damaged `key.json` beside a `mail.db` was replaced by a new
+  key. It is an error now, and nothing is written.
+- A first download by POP3 that broke off counted as done, so with "delete
+  from server" the next one took old mail for new, and deleted it there.
+- A night offline used up the ten attempts of a queued message. Now only
+  what happens to that message once connected counts.
+- Pointing an account at another server kept the old one's UIDs and UIDLs, so
+  mail with the same number there was skipped. The bookkeeping starts anew.
+
+**Also different, on purpose:**
+- Mail comes in even if the outgoing server is out of reach or refuses the
+  password. C++ gave up the whole round.
+- What was deleted here for good is still deleted from the server when
+  retention says so.
+- Changing the passphrase halfway (a crash between two accounts) leaves
+  accounts with different ones. Unlocking takes them one after the other, and
+  the last one given then guards them all.
+- Stopping drops the network code where it stands and waits only for the disk.
+  Every disk job holds the mailbox, so "none holds it" is when it is over.
+- Settings from an Exchange host that only the `_autodiscover` SRV record
+  names are now to be reviewed, like others that DNS alone vouches for.
+
+The lookup of settings was tried once against Gmail, Fastmail, Posteo and
+python.org, over the real network and DNS. It finds no DNS records on Android
+yet, where the resolver has to come from the app (phase 9).
+
+Not tried: a real keyring. The tests use one in memory, and this machine has
+no Secret Service.
+
+## The Rust rewrite: devices over Iroh, and pairing (2026-12-22)
+
+The third part of phase 6: `sync/node.rs` (the endpoint), `engine/devices.rs`
+(the task that keeps an account in step) and `engine/pairing.rs`. The wire
+format is in ADR 0010's amendment of today.
+
+What it taught:
+
+- **Closing a connection hides why the other side closed it.** The reason has
+  to be read first, or "denied" shows as "connection lost".
+- **A device just removed was sent the op that says so**, because changes
+  went out before the list of devices was looked at. It is looked at first.
+- **A fixed UDP port is taken for a moment after the endpoint closes**, so
+  starting again tries for up to two seconds.
+- **Taking back an old offer closed the new one**, as both shared the slot
+  that lets strangers ask. Found by breaking that code and seeing every test
+  pass: the slot needed no closing at all.
+- **Two of the first tests proved nothing.** The "vanished" device's tasks
+  were still running and did the work of the one that replaced it; it now has
+  a runtime of its own that is shut down. And the redial after a
+  disconnection was covered by the one still pending from the start.
+
+Each mechanism was broken once on purpose (20 changes), and tests were added
+for what went unnoticed. Two are left without one, as they change only
+timing: dialing a newly paired device at once, and closing the endpoint
+before its account starts.
+
+Not tried: a relay of any kind, two real machines, a network that changes,
+Android. All tests run over loopback with the relay off. The five minutes
+before changes are mailed are not waited for in a test, only what happens
+then. `scripts/p2p-e2e.py` comes with the CLI (phase 7).
+
+## The Rust rewrite: backups (2026-12-22)
+
+The last part of phase 6: `crates/e3core/src/backup` (the format and the
+places) and `engine/backups.rs` (setting up, daily, restoring). ADR 0020's
+amendment of today has the format and what is different.
+
+As before, reading the C++ turned up faults. None was reproduced, and the C++
+is unchanged:
+
+- An object that was damaged at the place was "there already" for every later
+  backup, so none of them could ever be read back again.
+- One lost message made a whole backup impossible to restore.
+- A new refresh token for OneDrive or Google Drive was dropped, so backups
+  would stop once the old one ran out.
+- Mail waiting to be sent was copied with the account, by pairing and by
+  restoring, and both devices then sent it. The Rust pairing had the same
+  fault until now.
+- A device whose key file had been replaced or removed went on backing up what
+  no passphrase would open.
+
+What it taught:
+
+- **Reading the key again after writing it does not settle a race** between two
+  devices, it only makes it shorter. That was the first version here, with a
+  test that said "notices" and did not look. Now every backup checks.
+- **Some checks could not fail.** A hash over the whole database, when each
+  piece is sealed and checked by itself, and a rule for the newest snapshot
+  that the daily rule covers. Breaking them changed nothing, so they are gone.
+  The check of a blob's name against its content is also covered by the seal;
+  it stays, as it costs little and guards against our own mistakes.
+- **`atmoz/sftp` hung** in this container: with no `/proc` in its chroot, sshd
+  closes every descriptor there could be, a billion here. OpenSSH's own client
+  hung as well. The compose file limits them now.
+
+Verified: all places against fakes, SFTP against a local OpenSSH with keys,
+and, by hand with `E3MAIL_TEST_DESTINATIONS`, WebDAV (rclone), S3 (versitygw)
+and SFTP with a password (`atmoz/sftp`). Each mechanism was broken once on
+purpose. One change still goes unnoticed: leaving a snapshot in place after it
+failed its check.
+
+Not tried: the real Google Drive, OneDrive or AWS; a large mailbox; the daily
+timer over a real day. `scripts/backup-e2e.py` comes with the CLI (phase 7).
+
+## The Rust rewrite: the CLI, and the first real servers (2026-12-22)
+
+Phase 7: `crates/e3-cli`, with the commands and the JSON of the C++ one. The
+scripts in `scripts/` drive it now (`target/debug/e3mail-cli`), and no longer
+the C++ CLI.
+
+**Verified live, against `server/compose`, all green:**
+- `e2e.py`: IMAP and POP3, implicit TLS and STARTTLS, pinning, retention,
+  mail signed and encrypted by GnuPG, on real Postfix and Dovecot;
+- `p2p-e2e.py` directly, with `--relay` through a real iroh relay with no
+  direct path, and with `--fallback`;
+- `backup-e2e.py` on WebDAV, S3 and SFTP (WebDAV on port 18081 here, as
+  something else has 18080);
+- `interop-pass.py` with Delta Chat 2.64.0: SecureJoin both ways, encrypted
+  mail both ways, read receipts both ways.
+
+None of these found a fault in the engine. The CLI's own tests run the
+program against the servers in memory.
+
+What it taught:
+
+- **The engine put accounts in `accounts/`**, where v0.4 keeps its own. ADR
+  0028 says `accounts-2/`, and the function for it existed, but nothing used
+  it. Started beside a v0.4 mailbox it would have read that one's list and
+  written its own over it. Found by reading while writing the CLI.
+- **`restore <id>` never worked in the C++ CLI** since backups took the name:
+  the backup command came first and asked for `--dest`, so `p2p-e2e.py
+  --fallback` could not have passed since then. Both work now.
+- **A reply to encrypted mail lost its encryption in the C++ CLI**, as the
+  default of `--encrypt` replaced what the reply had asked for. It is only
+  replaced now when the option is given.
+
+**Different from the C++ CLI:** options belong to their command, and a wrong
+one is an error (exit code 2). Changing a message that does not exist is an
+error. Servers known only from DNS, outside the address's domain, are named
+and not used. An account that is here already is not restored or paired a
+second time. `config` shows no secrets, the device key included. New:
+`import` for `.eml` and mbox files. `devices` no longer says `sync_built_in`.
+
+Not tried: `add --oauth` and signing in for backups with a real provider.
+
+## The Rust rewrite: cxx-qt through CMake (2026-12-22)
+
+The check of phase 0 that was still open, on Linux with Qt 6.8.2. A static
+library with a cxx-qt 0.10 list model was built by CMake through
+`cxx-qt-cmake` (which brings Corrosion), beside a `qt_add_qml_module` with a
+C++ type of its own. QML used both, and rows and signals sent from another
+thread arrived. For phase 8:
+
+- Rust's types need a QML module of their own (`cxx_qt_import_qml_module`,
+  such as `E3mail.Engine`), so each QML file that uses one needs that import.
+- `cxx_qt_import_crate` takes qmake from CMake's Qt, not from `$QMAKE`; its
+  `QMAKE` argument overrides that.
+- The first build took five minutes, and 1.5 GB.
+
+Not tried: Android, Windows and macOS.
+
+## The Rust rewrite: the app, Android, and the cutover (2026-12-23)
+
+Phases 8 to 11. `crates/e3qt` has the objects the QML binds to; what stayed
+C++, and why, is in ADR 0026's amendment, and Android in ADR 0016's.
+
+**Verified:** the screenshots of every view against those of the C++ version,
+side by side, Arabic, Hebrew and the phone's included: they differ in dates and
+in the pairing code's prefix. The objects against servers in memory (setting
+up, writing, meetings, backups, the passphrase, pairing both ways). Live
+against `server/compose`: `e2e.py`, `p2p-e2e.py`, `backup-e2e.py` and
+`interop-pass.py` with Delta Chat 2.64.0.
+On CI: every suite on Linux, Windows and macOS, both APKs, and
+the app booting in the emulator. The release workflow, run by hand as 0.5.0,
+built every package; none has been installed or opened.
+
+What it taught:
+
+- **Never emit a signal while the engine is borrowed.** QML answers a signal at
+  once, by reading a property, which borrows the engine again. The rule is in
+  `session.rs`, and its functions are shaped by it.
+- **ICU4X 2.4 cannot format date ranges in most languages**: its patterns name
+  months it did not load. That is a panic in a debug build and garbage in a
+  release. `locale.rs` cuts them out of two formatted dates instead.
+- **A fixed port for device sync needed IPv6.** On a machine without it the
+  devices did not start. Found by `p2p-e2e.py` in a container that has none.
+- **The network barrier had no test.** It has one now, which also shows that
+  without the barrier the same page does reach the server. And a `file:` URL
+  that names a host was let through, which Windows would fetch from that host.
+- **The engine's log went nowhere in the app** until it was sent to Qt's.
+- The C++ suites were compared with the Rust ones, case by case, before they
+  were deleted. One was missing: a disappearing message that was read on
+  another device goes by that device's clock.
+
+**Building:**
+- cxx-qt-lib compiles its C++ again whenever CMake configures anew, for
+  minutes.
+- CMake's plain clang does not know Android's API level, and `Qt6::qmake` is
+  the desktop's when building for Android: `E3mailRust.cmake` replaces both.
+- Cargo compiles `crates/e3qt/cpp`, without the `/utf-8` CMake adds for Qt.
+  On Windows the bullet of a plain-text list came out garbled, and only the
+  Windows job saw it.
+- Under Git Bash, Git's own perl cannot configure OpenSSL (`release.yml`).
+
 ## Next
 
 1. Release v0.2.2 to internal testers in Play Console (it is a draft
@@ -2047,8 +2538,7 @@ said all was well. Re-run the failed jobs later before changing anything.
 4. Install each published package on its own platform. Pre-releases
    v0.1.1 to v0.1.5 are on GitHub (v0.1.5 with both APKs); v0.1.0 is still
    marked Latest.
-5. Report RNP's hidden-recipient limit upstream (see "SecureJoin" above),
-   and add Delta Chat's newer handshake once RNP has SEIPDv2 by default.
+5. Add Delta Chat's newer handshake, which needs SEIPDv2.
 6. Try notifications on a real Windows and macOS desktop, and import real
    vCard exports (Google, Apple, Thunderbird).
 7. Install v0.1.5's arm64 APK on a phone and try each export there

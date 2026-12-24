@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import E3mail
+import E3mail.Engine
 
 Rectangle {
     id: view
@@ -239,7 +240,6 @@ Rectangle {
                 Button { visible: view.cancellable; text: qsTr("Cancel"); flat: true; onClicked: view.cancelled() }
             }
             Button {
-                visible: MailApp.devicesAvailable
                 Layout.topMargin: 8
                 flat: true
                 text: qsTr("Copy an account from another device…")

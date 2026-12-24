@@ -1,0 +1,43 @@
+# What the packages may be made of: `cargo deny check` (ci.yml).
+
+[licenses]
+# Permissive ones, and copyleft that ends at the file or the library.
+allow = [
+    "0BSD",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "blessing", # SQLite's
+    "BSD-1-Clause",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "BSL-1.0",
+    "bzip2-1.0.6",
+    "CDLA-Permissive-2.0",
+    "ISC",
+    "MIT",
+    "MPL-2.0",
+    "Unicode-3.0",
+    "Unlicense",
+    "WTFPL",
+    "Zlib",
+]
+# Linked statically, which the LGPL allows when the program can be built again
+# with another version of the library: this repository is all it takes.
+exceptions = [
+    { crate = "buffered-reader", allow = ["LGPL-2.0-or-later"] },
+    { crate = "sequoia-openpgp", allow = ["LGPL-2.0-or-later"] },
+]
+
+[advisories]
+# Both are in what Sequoia's Rust backend is built on, and leak a secret key's
+# bits through timing. Our own keys are Ed25519 and X25519, which neither
+# touches; RSA and the NIST curves only verify and encrypt to others, with
+# public keys. Look again when keys made elsewhere can be brought in.
+ignore = ["RUSTSEC-2023-0071", "RUSTSEC-2026-0387"]
+
+[bans]
+multiple-versions = "allow"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

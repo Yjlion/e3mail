@@ -17,10 +17,8 @@ sync on for a day (battery, and what its maker's power manager does to it).
 ## Encrypted backups: what is left
 
 Built (ADR 0020, `docs/handoff.md`). **Open:**
-- SFTP on Android (libssh against Qt's OpenSSL, or a different SSH library).
 - Google Drive and OneDrive against the real services, once the OAuth clients
   exist (ADR 0019).
-- At-rest encryption of the local database (SQLCipher), the rest of P11.
 
 ## Calendar: what is left
 

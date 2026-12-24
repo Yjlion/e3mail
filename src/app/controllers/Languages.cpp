@@ -1,27 +1,17 @@
 // SPDX-License-Identifier: MPL-2.0
 #include "Languages.h"
 
-#include "util/Paths.h"
-
 #include <QCoreApplication>
 #include <QDir>
 #include <QGuiApplication>
 #include <QLibraryInfo>
 #include <QLocale>
-#include <QSettings>
 #include <QTranslator>
 
 #include <algorithm>
 #include <memory>
 
 namespace {
-
-constexpr char kKey[] = "language";
-
-QSettings settings()
-{
-    return QSettings(e3::Paths::dataDir() + QStringLiteral("/app.ini"), QSettings::IniFormat);
-}
 
 std::unique_ptr<QTranslator> &appTranslator()
 {
@@ -59,20 +49,6 @@ QList<Languages::Entry> Languages::available()
     }
     std::sort(out.begin() + 1, out.end(), [](const Entry &a, const Entry &b) { return a.code < b.code; });
     return out;
-}
-
-QString Languages::saved()
-{
-    return settings().value(QLatin1String(kKey)).toString();
-}
-
-void Languages::save(const QString &code)
-{
-    QSettings s = settings();
-    if (code.isEmpty())
-        s.remove(QLatin1String(kKey));
-    else
-        s.setValue(QLatin1String(kKey), code);
 }
 
 QString Languages::install(const QString &code)

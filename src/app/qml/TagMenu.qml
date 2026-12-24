@@ -2,6 +2,7 @@
 import QtQuick
 import QtQuick.Controls
 import E3mail
+import E3mail.Engine
 
 // Toggle user tags on a message.
 Menu {

@@ -1,11 +1,3 @@
-# The composer's whitelist emitter and its signature tracking, separate so
-# tests can reach them.
-add_library(e3richtext STATIC controllers/RichText.cpp controllers/RichText.h
-    controllers/SignatureRange.cpp controllers/SignatureRange.h)
-target_include_directories(e3richtext PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/controllers)
-target_link_libraries(e3richtext PUBLIC e3core Qt6::Gui)
-e3mail_set_warnings(e3richtext)
-
 # New-mail notifications: gathering and wording, separate so tests can reach
 # it. The platform backends are in the app.
 add_library(e3notifier STATIC controllers/Notifier.cpp controllers/Notifier.h)
@@ -29,6 +21,8 @@ qt_add_executable(e3mail WIN32 MACOSX_BUNDLE
     main.cpp
     NetworkBarrier.cpp NetworkBarrier.h
     controllers/NotifierBackends.cpp controllers/NotifierBackends.h
+    # The words of the Rust side, for lupdate, which does not read Rust.
+    translations/engine_strings.cpp
 )
 
 file(GLOB E3_QML_FILES RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} CONFIGURE_DEPENDS
@@ -48,37 +42,33 @@ qt_add_qml_module(e3mail
     QML_FILES ${E3_QML_FILES}
     RESOURCES ${E3_ICONS}
     SOURCES
-        controllers/MailApp.cpp controllers/MailApp.h
         controllers/AndroidSync.cpp controllers/AndroidSync.h
-        controllers/BackupController.cpp controllers/BackupController.h
-        controllers/InlineImages.cpp controllers/InlineImages.h
+        controllers/Device.cpp controllers/Device.h
         controllers/Languages.cpp controllers/Languages.h
-        controllers/Composer.cpp controllers/Composer.h
-        controllers/TextFormatter.cpp controllers/TextFormatter.h
-        controllers/SetupController.cpp controllers/SetupController.h
-        controllers/SourceHighlighter.cpp controllers/SourceHighlighter.h
-        controllers/FileIo.cpp controllers/FileIo.h
         controllers/QrImageProvider.cpp controllers/QrImageProvider.h
+        controllers/SourceHighlighter.cpp controllers/SourceHighlighter.h
+        controllers/TextFormatter.cpp controllers/TextFormatter.h
         controllers/UnlockGate.cpp controllers/UnlockGate.h
         ${E3_CAMERA_SOURCES}
-        models/MessageListModel.cpp models/MessageListModel.h
 )
 
 # Translations: src/app/translations/e3mail_<lang>.ts, one per language in
 # I18N_TRANSLATED_LANGUAGES, plus e3mail_en.ts for English plurals. Refresh
 # them from the sources with `cmake --build --preset dev --target
-# update_translations`. Compiled into the binary under :/i18n.
+# update_translations`, after `scripts/rust-strings.py` if crates/e3qt
+# changed. Compiled into the binary under :/i18n.
 qt_add_translations(TARGETS e3mail
-    SOURCE_TARGETS e3mail e3core e3notifier e3oauthflow
+    SOURCE_TARGETS e3mail e3notifier
     TS_FILE_DIR translations
     PLURALS_TS_FILE translations/e3mail_en.ts
     RESOURCE_PREFIX /i18n
     LUPDATE_OPTIONS -no-obsolete -locations none)
 
 target_include_directories(e3mail PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}
-    ${CMAKE_CURRENT_SOURCE_DIR}/controllers ${CMAKE_CURRENT_SOURCE_DIR}/models)
+    ${CMAKE_CURRENT_SOURCE_DIR}/controllers)
+target_compile_definitions(e3mail PRIVATE E3MAIL_VERSION="${PROJECT_VERSION}")
 target_link_libraries(e3mail PRIVATE
-    e3core e3oauthflow e3richtext e3notifier qrcodegen Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::Svg)
+    e3engine e3notifier qrcodegen Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::Svg)
 if(E3MAIL_CAMERA)
     target_link_libraries(e3mail PRIVATE e3qrdecode Qt6::Multimedia Qt6::Concurrent)
     target_compile_definitions(e3mail PRIVATE E3MAIL_HAVE_CAMERA=1)
@@ -89,6 +79,8 @@ elseif(NOT ANDROID)
     target_link_libraries(e3mail PRIVATE Qt6::Widgets)
 endif()
 e3mail_set_warnings(e3mail)
+# Links the QML module of the Rust crate, with a static Qt its plugins too.
+qt_import_qml_plugins(e3mail)
 
 set_target_properties(e3mail PROPERTIES
     MACOSX_BUNDLE_GUI_IDENTIFIER org.e3mail.e3mail
@@ -116,14 +108,6 @@ if(ANDROID)
         QT_ANDROID_TARGET_SDK_VERSION 36
         QT_ANDROID_VERSION_NAME ${PROJECT_VERSION}
         QT_ANDROID_VERSION_CODE ${e3_version_code})
-    # QSslSocket loads OpenSSL at run time: KDAB's prebuilt libraries, from
-    # scripts/android-deps.sh.
-    set(E3MAIL_ANDROID_OPENSSL "" CACHE PATH "KDAB's android_openssl checkout")
-    if(NOT E3MAIL_ANDROID_OPENSSL)
-        message(FATAL_ERROR "Set E3MAIL_ANDROID_OPENSSL (scripts/android-deps.sh clones it).")
-    endif()
-    include(${E3MAIL_ANDROID_OPENSSL}/android_openssl.cmake)
-    add_android_openssl_libraries(e3mail)
 elseif(WIN32)
     target_sources(e3mail PRIVATE ${PROJECT_SOURCE_DIR}/packaging/windows/e3mail.rc)
 elseif(APPLE)

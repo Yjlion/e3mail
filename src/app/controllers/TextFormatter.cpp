@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 #include "TextFormatter.h"
 
+#include "Html.h"
 #include "RichText.h"
-#include "mime/Html.h"
 
 #include <QFont>
 #include <QTextBlock>
@@ -11,8 +11,6 @@
 #include <QTextList>
 
 #include <algorithm>
-
-using namespace e3;
 
 namespace {
 
@@ -272,7 +270,7 @@ void TextFormatter::link(const QString &url)
         target.prepend(QStringLiteral("mailto:"));
     else if (!target.contains(QLatin1String("://")) && !target.startsWith(QLatin1String("mailto:")))
         target.prepend(QStringLiteral("https://"));
-    const QString safe = mime::safeHref(target);
+    const QString safe = Html::safeHref(target);
     const int last = d->characterCount() - 1;
     QTextCursor c(d);
     c.setPosition(qBound(0, m_selStart, last));

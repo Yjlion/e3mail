@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import E3mail
+import E3mail.Engine
 
 // The new device's side of pairing: a code from a device that has the
 // account, and a copy of it from there (ADR 0010).
@@ -45,7 +46,7 @@ Dialog {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
             visible: !dlg.scanning
-            text: MailApp.scanAvailable
+            text: Device.scanAvailable
                 ? qsTr("On the device that has the account, open Settings, Devices, “Pair a new device”, and scan the QR code it shows, or enter its code here.")
                 : qsTr("On the device that has the account, open Settings, Devices, “Pair a new device”, and enter the code it shows here.")
         }
@@ -67,11 +68,11 @@ Dialog {
                 id: codeField
                 Layout.fillWidth: true
                 enabled: dlg.phase === "entering" || dlg.phase === "failed"
-                placeholderText: "E3PAIR1:…"
+                placeholderText: MailApp.pairingPrefix + "…"
                 font.family: "monospace"
             }
             Button {
-                visible: MailApp.scanAvailable
+                visible: Device.scanAvailable
                 enabled: codeField.enabled
                 text: qsTr("Scan QR code")
                 onClicked: dlg.scanning = true

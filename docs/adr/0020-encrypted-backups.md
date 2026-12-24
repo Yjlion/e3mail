@@ -70,3 +70,36 @@ together.
   its own beside the one Qt loads there.
 - Sizes and times are visible to the place; nothing pads them.
 - A passphrase that is lost cannot be recovered by anyone.
+
+## Amendment — 2026-12-22: the Rust version
+
+The Rust version does not read the C++ one's backups (ADR 0028). The design
+stays: the wrapped master key, objects named by content, sealed manifests,
+incremental, read back, the same retention and the same places.
+
+- **Format 2.** `key` says `"v": 2`. Each object starts, inside the seal, with
+  a byte for how it is packed: 0 as it is, 1 deflated. The database's pieces
+  are not deflated, as they are encrypted already. Snapshots are named by
+  milliseconds.
+- **The key file proves that it is ours.** It carries an HMAC over its other
+  fields, made with a key derived from the master key. Every backup checks it
+  first, and refuses to run if the key file is gone or is another's: nobody
+  could open such a backup with the passphrase.
+- **Damage heals.** What does not read back is removed there and sent again,
+  once, with the snapshot that named it. If it is damaged again, the backup
+  fails.
+- **A damaged backup gives what it has.** Without the manifest or a piece of
+  the database there is no restoring. A message or attachment that is lost is
+  counted, and the person is told how many.
+- **What is damaged here is not backed up as if it were fine**, and the report
+  counts it.
+- **Unreadable snapshots.** A device's own no longer keeps old ones from being
+  removed. Another device's stops the removing of objects, since nobody knows
+  what it needs.
+- **A copy does not send mail.** Messages that were waiting to be sent are
+  marked failed in a restored account, so that the person decides. The
+  original device may have sent them.
+- **Rotated refresh tokens are kept**, for Google Drive and OneDrive, whose
+  sign-in would otherwise end.
+- **SFTP is `russh`**, in Rust and without an OpenSSL of its own, so nothing
+  stands in the way of having it on Android.

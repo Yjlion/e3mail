@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import E3mail
+import E3mail.Engine
 
 // What a message says about itself in structured data (ADR 0024): a flight,
 // a booking, a parcel. Facts as plain text; the buttons only for a trusted

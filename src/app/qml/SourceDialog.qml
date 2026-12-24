@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import E3mail
+import E3mail.Engine
 
 // A message's source: the original as received or sent and, for encrypted
 // mail, what it decrypts to. Long runs of encoded data are shortened by

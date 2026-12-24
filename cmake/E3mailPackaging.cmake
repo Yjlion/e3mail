@@ -26,20 +26,6 @@ if(E3MAIL_BUILD_APP)
     endif()
 endif()
 
-# Windows has no system copies of RNP and its dependencies: the release build
-# names the directories holding their DLLs, and they are installed beside the
-# executable.
-set(E3MAIL_BUNDLE_DLLS_FROM "" CACHE STRING "Directories whose DLLs are installed beside e3mail (Windows)")
-if(WIN32)
-    # The workflow passes native paths (D:\a\...); with backslashes, the
-    # generated install script reads them as escapes.
-    string(REPLACE "\\" "/" e3_dll_dirs "${E3MAIL_BUNDLE_DLLS_FROM}")
-    foreach(dir ${e3_dll_dirs})
-        file(GLOB e3_dlls "${dir}/*.dll")
-        install(FILES ${e3_dlls} DESTINATION ${CMAKE_INSTALL_BINDIR})
-    endforeach()
-endif()
-
 install(FILES LICENSE NOTICE README.md DESTINATION ${CMAKE_INSTALL_DOCDIR})
 
 set(CPACK_PACKAGE_NAME "e3mail")

@@ -137,3 +137,32 @@ account, and the other device still asks).
   through the relay. The pairing code then names only the relay.
 - **The path** each connection takes (direct or relay) is logged when it
   connects, and `e3mail-cli run` prints it at the end.
+
+## Amendment — 2026-12-22: the wire format of the Rust version
+
+The Rust engine (ADR 0026) does not talk to C++ devices (ADR 0028), so the
+protocol could be put on what QUIC offers. The mechanisms above stay: who
+is let in, the op-log exchange, pulling the copy, the mailbox fallback.
+
+- **Two protocols.** `e3mail/sync/2` is for the account's devices and
+  `e3mail/pair/2` for one that is not one yet. A stranger's connection to the
+  first is closed before anything is read. The second is refused unless an
+  offer is open.
+- **A stream for each file.** The first stream carries frames (a four-byte
+  length, then JSON). A blob, or the database when pairing, is asked for by
+  name on a stream of its own, and comes back on it. The chunk frames are
+  gone, and a large attachment no longer holds up everything behind it.
+- **Close codes say why**: 1 not paired, 2 denied, 3 refused (no such code,
+  or not any more), 4 damaged.
+- **The pairing code** starts with `E3PAIR2:`. It also carries the relay
+  setting, which the new device then uses.
+- **The end is confirmed.** The new device says that it has everything, the
+  other one takes it in as a device and ends the stream, and only then is the
+  copy used. So a copy that broke off never becomes a device that the others
+  do not know.
+- **Both dialed at once:** both keep the connection that the endpoint with
+  the smaller id dialed. A second one from the same endpoint replaces the
+  first.
+- **With the relay off, nothing goes to n0**: the endpoint neither publishes
+  its address nor looks others up. Two devices then meet where they last
+  were, or by mail.

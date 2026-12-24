@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import E3mail
+import E3mail.Engine
 
 // A meeting invitation, an answer to one, or a cancellation (ADR 0025): the
 // facts as plain text, and the answers only for a trusted sender who is the

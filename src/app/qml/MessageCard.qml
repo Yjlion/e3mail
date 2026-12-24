@@ -4,6 +4,7 @@ import QtQuick.Controls
 import QtQuick.Dialogs
 import QtQuick.Layouts
 import E3mail
+import E3mail.Engine
 
 Rectangle {
     id: card

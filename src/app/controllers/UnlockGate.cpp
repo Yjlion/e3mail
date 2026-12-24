@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 #include "UnlockGate.h"
 
-#include "engine/AtRest.h"
+#include "e3qt/src/start.cxxqt.h"
 
 #include <QEventLoop>
 #include <QGuiApplication>
@@ -10,21 +10,13 @@
 #include <QQuickWindow>
 #include <QTimer>
 
-bool UnlockGate::unlock(const QString &passphrase)
-{
-    if (passphrase.isEmpty() || !e3::AtRest::checkPassphrase(m_root, passphrase))
-        return false;
-    e3::AtRest::setPassphrase(passphrase);
-    m_open = true;
-    Q_EMIT opened();
-    return true;
-}
+#include <functional>
 
-bool UnlockGate::run(const QString &root, const QString &given, const QString &grab)
+namespace {
+
+// Shows Unlock.qml while `f` runs. Closing it does not end the application.
+void withWindow(UnlockGate &gate, const std::function<void(QQuickWindow *, QEventLoop &)> &f)
 {
-    UnlockGate gate(root);
-    if (!given.isEmpty() && gate.unlock(given))
-        return true;
     const bool quitOnClose = QGuiApplication::quitOnLastWindowClosed();
     QGuiApplication::setQuitOnLastWindowClosed(false);
     {
@@ -32,23 +24,47 @@ bool UnlockGate::run(const QString &root, const QString &given, const QString &g
         engine.rootContext()->setContextProperty(QStringLiteral("Gate"), &gate);
         engine.loadFromModule("E3mail", "Unlock");
         auto *window = engine.rootObjects().isEmpty() ? nullptr : qobject_cast<QQuickWindow *>(engine.rootObjects().first());
-        if (window && !grab.isEmpty()) {
+        if (window) {
             QEventLoop loop;
-            QTimer::singleShot(1500, &loop, &QEventLoop::quit);
-            loop.exec();
-            window->grabWindow().save(grab);
-            window->close();
-        } else if (window) {
-            QEventLoop loop;
-            QObject::connect(&gate, &UnlockGate::opened, &loop, &QEventLoop::quit);
-            QObject::connect(window, &QWindow::visibleChanged, &loop, [&loop](bool visible) {
-                if (!visible)
-                    loop.quit();
-            });
-            loop.exec();
+            f(window, loop);
             window->close();
         }
     }
     QGuiApplication::setQuitOnLastWindowClosed(quitOnClose);
-    return gate.isOpen();
+}
+
+} // namespace
+
+bool UnlockGate::unlock(const QString &passphrase)
+{
+    if (!e3qt::unlock(passphrase))
+        return false;
+    Q_EMIT opened();
+    return true;
+}
+
+bool UnlockGate::run(const QString &given)
+{
+    UnlockGate gate;
+    if (gate.unlock(given))
+        return true;
+    withWindow(gate, [&gate](QQuickWindow *window, QEventLoop &loop) {
+        QObject::connect(&gate, &UnlockGate::opened, &loop, &QEventLoop::quit);
+        QObject::connect(window, &QWindow::visibleChanged, &loop, [&loop](bool visible) {
+            if (!visible)
+                loop.quit();
+        });
+        loop.exec();
+    });
+    return !e3qt::is_locked();
+}
+
+void UnlockGate::grab(const QString &file)
+{
+    UnlockGate gate;
+    withWindow(gate, [&file](QQuickWindow *window, QEventLoop &loop) {
+        QTimer::singleShot(1500, &loop, &QEventLoop::quit);
+        loop.exec();
+        window->grabWindow().save(file);
+    });
 }

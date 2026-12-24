@@ -4,6 +4,7 @@ import QtQuick.Controls
 import QtQuick.Dialogs
 import QtQuick.Layouts
 import E3mail
+import E3mail.Engine
 
 // Saving a message as a .eml file: as it was received or sent, or
 // decrypted. Decrypted asks first, because the file is then readable by

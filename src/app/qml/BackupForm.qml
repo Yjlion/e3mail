@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import E3mail
+import E3mail.Engine
 
 // Where backups go, and how to open them (ADR 0020): used by Settings to set
 // backups up and by setup to restore one.

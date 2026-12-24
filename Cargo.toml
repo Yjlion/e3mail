@@ -1,0 +1,23 @@
+# The engine, its CLI, and what the app sees of it (ADR 0026). CMake builds the
+# app, and this with it.
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.5.0"
+edition = "2024"
+license = "MPL-2.0"
+repository = "https://github.com/Yjlion/e3mail"
+publish = false
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+
+# Key stretching and SQLCipher are unusably slow without optimisation.
+[profile.dev.package."*"]
+opt-level = 2
+debug = false

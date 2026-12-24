@@ -45,6 +45,46 @@
         <source>Use a passphrase of at least 12 characters, or a recovery code.</source>
         <translation>استخدم عبارة مرور من 12 حرفًا على الأقل، أو رمز استرداد.</translation>
     </message>
+    <message>
+        <source>A backup is damaged: %1</source>
+        <translation>إحدى النسخ الاحتياطية تالفة: %1</translation>
+    </message>
+    <message>
+        <source>A backup is running already.</source>
+        <translation>هناك نسخ احتياطي جارٍ بالفعل.</translation>
+    </message>
+    <message>
+        <source>Backups are not set up.</source>
+        <translation>النسخ الاحتياطي غير مُعَدّ.</translation>
+    </message>
+    <message>
+        <source>The address of the place is not valid.</source>
+        <translation>عنوان المكان غير صالح.</translation>
+    </message>
+    <message>
+        <source>The backups there are from another version of e3mail.</source>
+        <translation>النسخ الاحتياطية هناك من إصدار آخر من e3mail.</translation>
+    </message>
+    <message>
+        <source>The place cannot be reached: %1</source>
+        <translation>يتعذّر الوصول إلى المكان: %1</translation>
+    </message>
+    <message>
+        <source>The place refused the sign-in: %1</source>
+        <translation>رفض المكان تسجيل الدخول: %1</translation>
+    </message>
+    <message>
+        <source>The place refused what the backup needs: %1</source>
+        <translation>رفض المكان ما يحتاجه النسخ الاحتياطي: %1</translation>
+    </message>
+    <message>
+        <source>The server&apos;s key is not the one trusted: %1</source>
+        <translation>مفتاح الخادم ليس المفتاح الموثوق: %1</translation>
+    </message>
+    <message>
+        <source>There are no backups there.</source>
+        <translation>لا توجد نسخ احتياطية هناك.</translation>
+    </message>
 </context>
 <context>
     <name>BackupForm</name>
@@ -845,6 +885,29 @@ To: %4
     </message>
 </context>
 <context>
+    <name>Engine</name>
+    <message>
+        <source>Encryption failed: %1</source>
+        <translation>فشل التشفير: %1</translation>
+    </message>
+    <message>
+        <source>The mailbox could not be read or written: %1</source>
+        <translation>تعذّرت قراءة صندوق البريد أو الكتابة فيه: %1</translation>
+    </message>
+    <message>
+        <source>The system&apos;s keyring did not give this account&apos;s key.</source>
+        <translation>لم تعطِ حلقة مفاتيح النظام مفتاح هذا الحساب.</translation>
+    </message>
+    <message>
+        <source>This account is guarded by a passphrase that is not the one given.</source>
+        <translation>هذا الحساب محميّ بعبارة مرور غير التي أُدخلت.</translation>
+    </message>
+    <message>
+        <source>This account&apos;s key is missing or damaged. It can be restored from a backup.</source>
+        <translation>مفتاح هذا الحساب مفقود أو تالف. يمكن استعادته من نسخة احتياطية.</translation>
+    </message>
+</context>
+<context>
     <name>EventDialog</name>
     <message>
         <source>Edit event</source>
@@ -1406,10 +1469,6 @@ To: %4
         <translation>تعذّر حفظ المرفق.</translation>
     </message>
     <message>
-        <source>Could not add the event.</source>
-        <translation>تعذّرت إضافة الحدث.</translation>
-    </message>
-    <message>
         <source>Added to the calendar.</source>
         <translation>أُضيف إلى التقويم.</translation>
     </message>
@@ -1576,6 +1635,14 @@ To: %4
     <message>
         <source>Could not write %1.</source>
         <translation>تعذّرت كتابة %1.</translation>
+    </message>
+    <message>
+        <source>An account could not be opened: %1</source>
+        <translation>تعذّر فتح أحد الحسابات: %1</translation>
+    </message>
+    <message>
+        <source>The account&apos;s files could not all be removed: %1</source>
+        <translation>تعذّر حذف كل ملفات الحساب: %1</translation>
     </message>
 </context>
 <context>
@@ -1827,6 +1894,89 @@ To: %4
     <message>
         <source>attachment</source>
         <translation>مرفق</translation>
+    </message>
+</context>
+<context>
+    <name>Net</name>
+    <message>
+        <source>%1 cannot be reached: %2</source>
+        <translation>يتعذّر الوصول إلى %1: %2</translation>
+    </message>
+    <message>
+        <source>%1 closed the connection.</source>
+        <translation>أغلق %1 الاتصال.</translation>
+    </message>
+    <message>
+        <source>%1 does not answer.</source>
+        <translation>لا يستجيب %1.</translation>
+    </message>
+    <message>
+        <source>Incoming mail: %1</source>
+        <translation>البريد الوارد: %1</translation>
+    </message>
+    <message>
+        <source>It has expired.</source>
+        <translation>انتهت صلاحيتها.</translation>
+    </message>
+    <message>
+        <source>It is for another server.</source>
+        <translation>هي لخادم آخر.</translation>
+    </message>
+    <message>
+        <source>It is not signed by an authority this device knows.</source>
+        <translation>لم توقّعها جهة يعرفها هذا الجهاز.</translation>
+    </message>
+    <message>
+        <source>It is not valid yet.</source>
+        <translation>لم يبدأ سريانها بعد.</translation>
+    </message>
+    <message>
+        <source>It was revoked.</source>
+        <translation>أُبطلت.</translation>
+    </message>
+    <message>
+        <source>Outgoing mail: %1</source>
+        <translation>البريد الصادر: %1</translation>
+    </message>
+    <message>
+        <source>The certificate of %1 is not the one you trusted.</source>
+        <translation>شهادة %1 ليست الشهادة التي وثقتَ بها.</translation>
+    </message>
+    <message>
+        <source>The certificate of %1 is not trusted.</source>
+        <translation>شهادة %1 غير موثوقة.</translation>
+    </message>
+    <message>
+        <source>The message is too large.</source>
+        <translation>الرسالة كبيرة جدًا.</translation>
+    </message>
+    <message>
+        <source>The name or the password has characters that cannot be sent.</source>
+        <translation>في الاسم أو كلمة المرور أحرف لا يمكن إرسالها.</translation>
+    </message>
+    <message>
+        <source>The server does not offer %1.</source>
+        <translation>لا يقدّم الخادم %1.</translation>
+    </message>
+    <message>
+        <source>The server does not speak %1. It answered: %2</source>
+        <translation>لا يتحدث الخادم %1. كان ردّه: %2</translation>
+    </message>
+    <message>
+        <source>The server refused %1: %2</source>
+        <translation>رفض الخادم %1: %2</translation>
+    </message>
+    <message>
+        <source>The server refused every recipient.</source>
+        <translation>رفض الخادم جميع المستلمين.</translation>
+    </message>
+    <message>
+        <source>The server refused the sign-in: %1</source>
+        <translation>رفض الخادم تسجيل الدخول: %1</translation>
+    </message>
+    <message>
+        <source>The web service cannot be reached: %1</source>
+        <translation>يتعذّر الوصول إلى خدمة الويب: %1</translation>
     </message>
 </context>
 <context>
@@ -2446,10 +2596,6 @@ To: %4
     <message>
         <source>Devices</source>
         <translation>الأجهزة</translation>
-    </message>
-    <message>
-        <source>This build of e3mail cannot sync with other devices.</source>
-        <translation>لا يستطيع هذا الإصدار من e3mail المزامنة مع أجهزة أخرى.</translation>
     </message>
     <message>
         <source>“%1” removed this device from the account, so they no longer sync. Mail still arrives here from the server.</source>
@@ -3213,12 +3359,12 @@ To: %4
         <translation>أرسل الجهاز الآخر شيئًا غير متوقع.</translation>
     </message>
     <message>
-        <source>A file arrived damaged.</source>
-        <translation>وصل ملف تالفًا.</translation>
-    </message>
-    <message>
         <source>The copy of the mailbox arrived damaged.</source>
         <translation>وصلت نسخة صندوق البريد تالفة.</translation>
+    </message>
+    <message>
+        <source>The code is not valid any more. Ask for a new one.</source>
+        <translation>لم يعد الرمز صالحًا. اطلب رمزًا جديدًا.</translation>
     </message>
 </context>
 <context>
@@ -3238,10 +3384,6 @@ To: %4
     <message>
         <source>Pairing was refused on this device.</source>
         <translation>رُفض الإقران على هذا الجهاز.</translation>
-    </message>
-    <message>
-        <source>A file asked for is not here.</source>
-        <translation>ملف مطلوب غير موجود هنا.</translation>
     </message>
     <message>
         <source>A file here is damaged; the copy was stopped.</source>

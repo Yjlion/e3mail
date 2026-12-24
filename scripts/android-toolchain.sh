@@ -14,9 +14,8 @@ shift
 ABIS=("$@")
 [[ ${#ABIS[@]} -gt 0 ]] || ABIS=(x86_64 arm64_v8a)
 QT_VERSION=${QT_VERSION:-6.10.3}
-# Add-on modules beyond Qt's base: the camera for pairing codes, OAuth.
-QT_MODULES=(qtmultimedia qtnetworkauth)
-# r27c: r26b's libc++ is too old for Botan 3 (no operator<=> it needs).
+# Add-on module beyond Qt's base: the camera for pairing codes.
+QT_MODULES=(qtmultimedia)
 NDK_VERSION=${NDK_VERSION:-27.2.12479018}
 TOOLS_ZIP=commandlinetools-linux-11076708_latest.zip
 
@@ -56,12 +55,12 @@ for abi in "${ABIS[@]}"; do
     qt "android_$abi" all_os android "$QT_VERSION" "android_$abi"
 done
 
-# The Rust targets for src/p2p (Iroh), one per ABI. Rust itself comes from
-# rustup (https://rustup.rs); without it, configure with -DE3MAIL_P2P=OFF.
+# The Rust targets, one per ABI. Rust itself comes from rustup
+# (https://rustup.rs).
 if command -v rustup >/dev/null || [[ -x "$HOME/.cargo/bin/rustup" ]]; then
     "$(command -v rustup || echo "$HOME/.cargo/bin/rustup")" target add x86_64-linux-android aarch64-linux-android >&2
 else
-    echo "rustup not found: device sync (src/p2p) needs it, or -DE3MAIL_P2P=OFF" >&2
+    echo "rustup not found: the engine needs it" >&2
 fi
 
 # A throwaway signing key, as Android Studio makes for debug builds: the

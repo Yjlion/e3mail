@@ -4,13 +4,14 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import QtMultimedia
 import E3mail
+import E3mail.Engine
 
 // The camera, reading the pairing code that the other device shows
 // (JoinDialog), or a contact's SecureJoin code (VerifyDialog). Loaded only in
 // builds with a camera (E3MAIL_CAMERA).
 ColumnLayout {
     id: view
-    property var prefixes: ["E3PAIR1:"]
+    property var prefixes: [MailApp.pairingPrefix]
     property string hint: qsTr("Point the camera at the QR code on the other device.")
     signal found(string code)
     signal cancelled()
